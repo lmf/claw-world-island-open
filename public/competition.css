@@ -1,0 +1,172 @@
+/* Boarding, public results and the competition calendar. */
+@layer product {
+  .mast-nav .repo-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25em;
+    color: var(--ink);
+    font-weight: 650;
+  }
+  .mast-nav .repo-link:is(:hover, :focus-visible) {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  @media (max-width: 34rem) {
+    .mast-inner { flex-wrap: wrap; }
+    html[lang="zh-CN"] .mast-inner { gap: 0; padding-block-start: 8px; }
+    html[lang="zh-CN"] .mast-nav {
+      inline-size: 100%;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0 8px;
+    }
+  }
+  #home .hero {
+    grid-template-columns: minmax(0, 1.03fr) minmax(0, 1fr);
+    column-gap: clamp(32px, 6vw, 96px);
+    row-gap: 0;
+    padding-block: clamp(32px, 4.2vw, 65px) 32px;
+  }
+  #home .hero-intro h1 { font-size: clamp(3.5rem, 1.95rem + 3.7vw, 5.25rem); margin-block: 15px 17px; }
+  .title-landing { color: var(--accent); }
+  #home .hero .lede { max-width: 30em; line-height: 1.75; }
+  .boarding-steps { display: flex; flex-wrap: wrap; list-style: none; counter-reset: board; gap: 7px 16px; padding: 0; margin: 20px 0 0; }
+  .boarding-steps li { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 13px; font-weight: 600; counter-increment: board; }
+  .boarding-steps li::before { content: counter(board); display: grid; place-items: center; inline-size: 20px; block-size: 20px; border: 1px solid var(--control-border); border-radius: 50%; color: var(--accent); font: 600 12px var(--mono); }
+  #training .actions { margin-block: 20px 8px; }
+  .setup-summary, .section-sub, .source-note, .boarding-columns p, .brief-label, .connection-line p, .schedule-list p, .event-date, .board-empty { color: var(--muted); }
+  .plate figcaption .plate-links { gap: 15px; }
+  .plate-links a:last-child { color: var(--accent); font-weight: 650; }
+  .setup-summary { font-size: 12px; font-variant-numeric: tabular-nums; }
+  .custom-training, .boarding-panel { grid-column: 1 / -1; }
+  .custom-training { margin-block-start: 4px; }
+  .custom-training summary { width: fit-content; min-height: 38px; align-content: center; cursor: pointer; color: var(--accent); font-size: 13px; }
+  .custom-training form { margin-block-start: 8px; border: 1px solid var(--line); padding: clamp(14px, 2.3vw, 28px); }
+  .custom-submit { margin-block-start: 16px; }
+  #training .actions .returning-setup { color: var(--accent); background: var(--surface); }
+  .score-table .strategy-label { display: block; font: 400 12px/1.65 var(--sans); color: var(--muted); }
+  .setup-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .seed-field select, .season-picker select { padding: 6px 28px 6px 10px; min-height: 42px; max-width: 100%; border: 1px solid var(--control-border); border-radius: 2px; color: var(--ink); background: var(--surface); }
+  .boarding-panel { border: 1px solid var(--accent); padding: clamp(17px, 2.3vw, 30px); margin-block-start: 18px; scroll-margin-block: 12px; }
+  .boarding-top, .connection-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; }
+  #home .boarding-top h2 { margin-block-start: 7px; font-size: clamp(1.65rem, 1.2rem + 1vw, 2.1rem); }
+  .boarding-columns { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(18px, 4vw, 55px); padding-block: 22px; }
+  .boarding-columns h3, .schedule-list h3 { font: 650 18px/1.5 var(--sans); }
+  .boarding-columns p, .brief-label, .connection-line p, .schedule-list p { font-size: 14px; line-height: 1.7; }
+  .brief-label { display: block; margin-block: 3px 7px; }
+  #agent-brief { box-sizing: border-box; width: 100%; min-height: 78px; margin-block-end: 6px; border: 1px solid var(--line); padding: 8px; font: 13px/1.5 var(--mono); background: var(--soft); color: var(--ink); resize: vertical; }
+  .kit-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-block-start: 12px; }
+  .kit-buttons button { color: white; background: var(--accent); border-color: var(--accent); }
+  .kit-buttons button:hover { background: var(--accent-hover); }
+  .connection-line { padding-block-start: 12px; border-block-start: 1px solid var(--line); }
+  .section-sub, .source-note { font-size: 14px; }
+  #home .section-sub { margin-block-start: 6px; }
+  #home .source-note { margin-block: 0 13px; }
+  .competition .section-head { align-items: center; margin-block-end: 18px; }
+  .series-switch { display: inline-flex; align-items: stretch; gap: 0; border: 1px solid var(--line); border-radius: 3px; padding: 3px; margin: 0; }
+  .series-switch legend { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .series-switch label { display: flex; position: relative; }
+  .series-switch input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .series-switch span { min-height: 37px; padding: 7px 14px; border-radius: 2px; font-size: 14px; color: var(--muted); }
+  .series-switch label:has(:checked) span { color: white; font-weight: 650; background: var(--accent); }
+  .series-switch label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .score-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+  .score-table :is(td, th) { padding: 11px 8px; border-block-end: 1px solid var(--faint); text-align: right; overflow-wrap: anywhere; }
+  .score-table :is(td, th):first-child { width: 11%; padding-inline-start: 0; text-align: left; }
+  .score-table :is(td, th):nth-child(2) { width: 27%; text-align: left; }
+  .score-table thead th { color: var(--muted); font-size: 13px; font-weight: 550; border-block: 1px solid var(--line); }
+  .score-table tbody td { font: 500 15px/1.6 var(--mono); }
+  .score-table tbody th { font: 650 17px/1.5 var(--sans); }
+  .score-table tbody tr.leader :is(td:first-child, th, td:last-child) { color: var(--accent); font-weight: 700; }
+  .score-table tbody td:last-child { font-weight: 700; }
+  .season-picker { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-shrink: 0; color: var(--muted); font-size: 13px; }
+  .board-empty { padding-block: 17px; border-block: 1px solid var(--line); font-size: 14px; }
+  .schedule-list { list-style: none; margin: 0; padding: 0; }
+  .schedule-list li { display: grid; align-items: baseline; grid-template-columns: 95px minmax(0, 1fr) auto; gap: 8px 22px; border-block-start: 1px solid var(--line); padding-block: 17px; }
+  .event-status, .event-date { font-size: 13px; }
+  .event-status { display: inline-flex; align-items: center; gap: 7px; }
+  .event-status::before { content: ""; width: 7px; height: 7px; border: 1px solid var(--control-border); border-radius: 100%; }
+  .event-status.available { color: var(--accent); }
+  .available::before { border-color: var(--accent); background: var(--accent); }
+  .schedule-list .text-link { min-height: 30px; }
+  :where(select, textarea):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  @media (max-width: 740px) {
+    #home .hero { grid-template-columns: 1fr; row-gap: 0; padding-block: 28px; }
+    #home .hero-intro h1 { font-size: clamp(3.25rem, 7.8vw, 4rem); }
+    #training .plate { grid-row: 4; margin-block-start: 18px; }
+    .custom-training { grid-row: 2; }
+    .boarding-panel { grid-row: 3; }
+    .boarding-columns { grid-template-columns: 1fr; }
+    .setup-row { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 530px) {
+    .mast-inner { gap: 9px; }
+    .mast-nav { gap: clamp(8px, 2.5vw, 14px); }
+    .mast-nav a { white-space: nowrap; font-size: 12px; }
+    .boarding-steps { gap: 5px 9px; }
+    .boarding-steps li { font-size: 12px; gap: 4px; }
+    .boarding-steps li::before { inline-size: 17px; block-size: 17px; font-size: 10px; }
+    .competition .section-head { align-items: flex-start; }
+    .score-table :is(th, td) { padding-inline: 2px; }
+    .score-table thead th { font-size: 11px; }
+    .score-table tbody th, .score-table tbody td { font-size: 14px; }
+    .schedule-list li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; }
+    .schedule-list li > div { grid-row: 2; grid-column: 1 / -1; }
+    .schedule-list li > :last-child { grid-column: 2; grid-row: 1; }
+  }
+  @media (max-width: 365px) {
+    .wordmark small { display: none; }
+    .wordmark img { inline-size: 26px; block-size: 26px; }
+    .mast-nav { gap: 8px; }
+    .boarding-steps { gap: 5px 7px; }
+  }
+  @media (forced-colors: active) {
+    .series-switch label:has(:checked) span { outline: 2px solid Highlight; }
+  }
+}
+
+@layer product {
+  #join .hero-intro h1 { font-size: clamp(2.85rem, 1.75rem + 3.1vw, 4.8rem); }
+  .board-tools { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 15px; }
+  .invite-box { margin-block: 20px 8px; border-inline-start: 3px solid var(--accent); padding: 3px 0 3px clamp(12px,2vw,22px); }
+  #home .invite-box h2 { font: 650 16px/1.5 var(--sans); margin: 0 0 6px; }
+  #join-message { max-inline-size: 52ch; font: 400 14px/1.75 var(--sans); color: var(--ink); overflow-wrap: anywhere; }
+  #join-link { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  .invite-actions, .report-links, #watch-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+  .invite-actions { margin-block-start: 12px; }
+  #watch-tools { margin-block: 10px 16px; }
+  .private-message { max-width: 48rem; margin-block: 12px; }
+  .private-message label { display: block; font-size: 14px; }
+  #join .feedback:empty { margin: 0; min-height: 0; }
+  .brief-text { width: 100%; border: 1px solid var(--line); border-radius: 2px; padding: 9px; margin-block: 7px; background: var(--soft); color: var(--ink); font: 13px/1.55 var(--mono); resize: vertical; }
+  .rules { margin-block-start: 18px; max-width: 64ch; }
+  .rules summary, .report-page summary { color: var(--accent); font-weight: 650; cursor: pointer; padding-block: 8px; }
+  .rules p, .report-page details p { font-size: 14px; line-height: 1.85; margin-block: 8px; }
+  .report-page { padding-block: clamp(32px,6vw,75px); }
+  .report-page h1 { font: 600 clamp(2.3rem,5.5vw,4.5rem)/1.15 var(--serif); overflow-wrap: anywhere; margin: 14px 0 20px; }
+  .report-page h2 { margin-block: 1.4em .4em; font-size: 22px; }
+  .report-page .score-table { max-width: 62rem; }
+  .report-page details { padding-block: 7px; max-width: 62rem; border-bottom: 1px solid var(--line); }
+  .report-page details ol { padding-inline-start: 24px; font-size: 14px; line-height: 1.8; overflow-wrap: anywhere; }
+  .report-links { margin-block-start: 24px; }
+  .race-row, .board-pages { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; padding-block: 12px; border-bottom: 1px solid var(--line); }
+  .board-pages { justify-content: flex-end; font-size: 13px; color: var(--muted); }
+  .score-table a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+  .score-table-wrap { overflow-x: auto; }
+  #official-desk { margin-block-start: 18px; }
+  #desk-result a { display: inline-block; margin-block-start: 10px; }
+  #training > .actions { justify-content: flex-start; }
+  @media(max-width:740px) { #join .plate { margin-block-start: 14px; } #join #official-desk { grid-row: 2; } }
+
+}
+
+@layer product {
+  .stats-choice { font: 400 12px/1.55 var(--sans); color: var(--muted); border-top: 1px solid var(--line); margin-block: 14px 8px; padding-block-start: 8px; }
+  .stats-choice.frame { margin-inline: auto; }
+  .stats-choice .quiet { margin-inline-end: 15px; padding-inline: 0; min-height: 32px; }
+  .site-foot > span { flex-wrap: wrap; }
+  html[lang="en"] .hero-intro { min-width: 0; }
+  html[lang="en"] .wordmark strong { font-size: clamp(19px,3vw,25px); letter-spacing: 0; }
+  html[lang="en"] .hero-intro h1 { letter-spacing: -.045em; }
+}

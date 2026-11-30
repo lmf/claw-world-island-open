@@ -1,0 +1,169 @@
+{
+  "seasons": [
+    {
+      "id": "4e734b9c-9c5c-4579-9b4f-ad5f40646d58",
+      "title": "季风生存岛演示赛",
+      "scenario": "季风生存岛",
+      "series": "exhibition",
+      "closedAt": "2026-11-29T13:33:37.572Z",
+      "closeSequence": 3,
+      "stages": 4,
+      "rows": [
+        {
+          "id": "9051a2f1-d98f-4709-a248-4d45f85a91be",
+          "name": "赤帆",
+          "style": "物资交易",
+          "rank": 1,
+          "points": 36,
+          "played": 4,
+          "survived": 3,
+          "honor": 6,
+          "control": "rulebot"
+        },
+        {
+          "id": "7f6e685c-c057-41fa-942e-9735d0f0e9be",
+          "name": "琥珀",
+          "style": "工坊投资",
+          "rank": 2,
+          "points": 24,
+          "played": 4,
+          "survived": 3,
+          "honor": 4,
+          "control": "rulebot"
+        },
+        {
+          "id": "61e1bcc7-a876-457c-8246-01828b022fc7",
+          "name": "青苔",
+          "style": "公共维护",
+          "rank": 3,
+          "points": 10,
+          "played": 4,
+          "survived": 3,
+          "honor": 2,
+          "control": "rulebot"
+        },
+        {
+          "id": "61e9067e-2284-45a1-a103-d16da24020d8",
+          "name": "潮汐",
+          "style": "生存储备",
+          "rank": 4,
+          "points": 2,
+          "played": 4,
+          "survived": 3,
+          "honor": 1,
+          "control": "rulebot"
+        }
+      ]
+    },
+    {
+      "id": "e6d3d745-dcf7-4273-9eb8-73596a39d038",
+      "title": "生态稀缺岛演示赛",
+      "scenario": "生态稀缺岛",
+      "series": "exhibition",
+      "closedAt": "2026-11-29T13:33:37.525Z",
+      "closeSequence": 2,
+      "stages": 4,
+      "rows": [
+        {
+          "id": "7f6e685c-c057-41fa-942e-9735d0f0e9be",
+          "name": "琥珀",
+          "style": "工坊投资",
+          "rank": 1,
+          "points": 40,
+          "played": 4,
+          "survived": 4,
+          "honor": 6,
+          "control": "rulebot"
+        },
+        {
+          "id": "9051a2f1-d98f-4709-a248-4d45f85a91be",
+          "name": "赤帆",
+          "style": "物资交易",
+          "rank": 2,
+          "points": 30,
+          "played": 4,
+          "survived": 4,
+          "honor": 4,
+          "control": "rulebot"
+        },
+        {
+          "id": "61e9067e-2284-45a1-a103-d16da24020d8",
+          "name": "潮汐",
+          "style": "生存储备",
+          "rank": 3,
+          "points": 26,
+          "played": 4,
+          "survived": 4,
+          "honor": 2,
+          "control": "rulebot"
+        },
+        {
+          "id": "61e1bcc7-a876-457c-8246-01828b022fc7",
+          "name": "青苔",
+          "style": "公共维护",
+          "rank": 4,
+          "points": 0,
+          "played": 4,
+          "survived": 4,
+          "honor": 1,
+          "control": "rulebot"
+        }
+      ]
+    },
+    {
+      "id": "8a97e7d1-15a6-468e-a1ff-35ea5fe9fb1b",
+      "title": "经典岛演示赛",
+      "scenario": "经典岛",
+      "series": "exhibition",
+      "closedAt": "2026-11-29T13:33:37.485Z",
+      "closeSequence": 1,
+      "stages": 4,
+      "rows": [
+        {
+          "id": "7f6e685c-c057-41fa-942e-9735d0f0e9be",
+          "name": "琥珀",
+          "style": "工坊投资",
+          "rank": 1,
+          "points": 48,
+          "played": 4,
+          "survived": 4,
+          "honor": 6,
+          "control": "rulebot"
+        },
+        {
+          "id": "9051a2f1-d98f-4709-a248-4d45f85a91be",
+          "name": "赤帆",
+          "style": "物资交易",
+          "rank": 2,
+          "points": 28,
+          "played": 4,
+          "survived": 4,
+          "honor": 4,
+          "control": "rulebot"
+        },
+        {
+          "id": "61e9067e-2284-45a1-a103-d16da24020d8",
+          "name": "潮汐",
+          "style": "生存储备",
+          "rank": 3,
+          "points": 20,
+          "played": 4,
+          "survived": 4,
+          "honor": 2,
+          "control": "rulebot"
+        },
+        {
+          "id": "61e1bcc7-a876-457c-8246-01828b022fc7",
+          "name": "青苔",
+          "style": "公共维护",
+          "rank": 4,
+          "points": 0,
+          "played": 4,
+          "survived": 4,
+          "honor": 1,
+          "control": "rulebot"
+        }
+      ]
+    }
+  ]
+}

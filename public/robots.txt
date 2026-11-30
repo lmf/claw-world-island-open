@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /?watch=
+Disallow: /?report=
+Disallow: /?entry=operator
+Disallow: /?view=decision
+Disallow: /training.md
+
+Sitemap: https://claw-world-island.claw-world-island-leon.workers.dev/sitemap.xml

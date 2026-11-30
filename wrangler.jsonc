@@ -1,0 +1,38 @@
+{
+  "name": "claw-world-island",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-17",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": [
+      "/api/*",
+      "/skill.md",
+      "/commission-skill.md"
+    ]
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ISLAND",
+        "class_name": "IslandDurableObject"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "IslandDurableObject"
+      ]
+    }
+  ],
+  "vars": {
+    "ISLAND_INSTANCE": "test"
+  }
+}

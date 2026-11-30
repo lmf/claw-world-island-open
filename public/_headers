@@ -1,0 +1,40 @@
+# Cloudflare Static Assets metafile. Not a public product page.
+# Security headers apply to static asset responses only; Worker responses set the same values in code.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Content-Security-Policy: default-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; style-src 'self' 'unsafe-inline'; script-src 'self' https://www.googletagmanager.com; font-src 'self'; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'
+  Strict-Transport-Security: max-age=31536000
+/skill.md
+  Content-Type: text/plain; charset=utf-8
+
+/commission-skill.md
+  Content-Type: text/markdown; charset=utf-8
+
+/communication-skill.md
+  Content-Type: text/markdown; charset=utf-8
+
+/join.md
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: no-cache
+
+/training.md
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: no-cache
+
+
+/en/join.md
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: no-cache
+
+/robots.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: no-cache
+
+/sitemap.xml
+  Content-Type: application/xml; charset=utf-8
+  Cache-Control: no-cache

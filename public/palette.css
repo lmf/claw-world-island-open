@@ -1,0 +1,29 @@
+/* Shared by the field guide, game views and independent commission page. */
+@layer recovered, base, shell, field, responsive;
+@layer base {
+  :root {
+    --paper: #ffffff;
+    --surface: #ffffff;
+    --ink: #202127;
+    --muted: #535b68;
+    --accent: #2449b8;
+    --accent-hover: #193887;
+    --accent-tint: #edf2ff;
+    --soft: #f4f6f9;
+    --control-border: #798392;
+    --line: #cbd1da;
+    --faint: #e1e5eb;
+    --rule: #494e57;
+    --danger: #a12e42;
+    --map-ink: #263d59;
+    --map-sea: #b3cde6;
+    --night: #26364d;
+    --on-night: #ffffff;
+    --on-night-muted: #c2d0e2;
+    --danger-tint: #faedf0;
+    --seat-a: #3e5ba1;
+    --seat-b: #934655;
+    --seat-c: #4c6982;
+    --seat-d: #695786;
+  }
+}

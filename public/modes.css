@@ -1,0 +1,36 @@
+/* The original mode components retain their game logic and stored record formats. */
+html:is([data-screen="manual"],[data-screen="communication"],[data-screen="operator"]) { font-size: 16px; }
+#root { --forest: var(--accent); --green: var(--accent); --paper: var(--surface); }
+:is(.manual-shell, .talk-shell) { width: min(calc(100% - clamp(36px, 9vw, 168px)), var(--frame)); max-width: none; margin-inline: auto; padding: 28px 0 46px; color: var(--ink); }
+:is(.manual-shell,.talk-shell) :is(h1,h2,h3) { font-family: var(--serif); }
+.manual-header, .talk-shell header { position: relative; isolation: isolate; overflow: hidden; background: var(--night); color: var(--on-night); padding: clamp(22px, 3.3vw, 42px); border-radius: 2px; }
+.manual-header::after { content: ""; position: absolute; z-index: -1; inset: 0 0 0 71%; background: url("/atlas/island-relief.webp") center / cover; }
+.manual-header > :is(a,h1,p,div) { max-width: 65%; }
+.manual-header > a, .talk-shell > a { display: inline-flex; align-items: center; min-height: 40px; }
+.manual-header > a { color: #f5f8ff; }
+.manual-header > span { float: none; display: block; margin-block-start: 12px; color: #d8e4f6; }
+.manual-header h1, .talk-shell h1 { font-size: clamp(2.3rem, 1.7rem + 2.5vw, 4.3rem); line-height: 1.18; margin-block: 10px; }
+.manual-warning { border: 0; padding: 0; background: transparent; font-size: 14px; color: #e0e8f4; }
+.manual-toolbar:has(> button:disabled:only-child) { display: none; }
+.manual-shell .panel, .talk-status, .talk-day { border-radius: 2px; border-color: var(--line); background: var(--surface); box-shadow: none; }
+.manual-shell .panel { padding: clamp(18px, 2.2vw, 30px); }
+:is(.manual-shell, .talk-shell) :is(button, input:not([type="radio"]), select, .btn, .manual-opponents p, .manual-own, .manual-action, .manual-weather) { border-radius: 2px; }
+.manual-shell .btn, .talk-shell button { min-height: 44px; }
+.manual-shell .btn.primary, .talk-shell button[aria-pressed="true"] { background: var(--accent); color: var(--on-night); }
+.manual-shell .btn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+.manual-shell .manual-island-art { width: 100%; height: auto; min-height: 0; border-radius: 0; display: block; aspect-ratio: 1320/860; }
+.manual-opponents p { border-inline-start: 2px solid var(--line); background: var(--soft); }
+.manual-action.chosen { border-color: var(--accent); background: var(--accent-tint); }
+.manual-shell :is(.manual-own,.manual-weather) { background: var(--soft); }
+.talk-shell nav { margin-block: 22px; }
+.talk-shell header p { max-inline-size: 60em; }
+#root .app-shell { font-size: 14px; }
+.app-shell :is(.brand, .page-heading h1, .page-heading h2, .panel-heading h2) { font-family: var(--serif); }
+.app-shell :is(.panel,.league-hero,.league-season-card,.league-stage,.agent-card,.guide-card) { border-radius: 3px; box-shadow: none; }
+.app-shell .league-hero { background: var(--night); }
+.app-shell .league-hero::after { display: none; }
+@media (max-width: 700px) {
+  .manual-header::after { display: none; }
+  .manual-header > :is(a,h1,p,div) { max-width: none; }
+  :is(.manual-shell,.talk-shell) { padding-block-start: 16px; }
+}
