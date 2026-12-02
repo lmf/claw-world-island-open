@@ -2,9 +2,9 @@ import { bindCopy } from "./copy-text.js";
 import { prepareJoinLink } from "./web-analytics.js";
 
 const byId = id => document.getElementById(id);
-const stamp = new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const stamp = new Intl.DateTimeFormat("en", { timeZone: "UTC", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const date = value => stamp.format(new Date(value));
-const labels = { fish: "捕鱼", water: "取水", wood: "采木", repair: "修堤", sell: "出售", invest: "升级", rest: "休整" };
+const labels = { fish: "Fish", water: "Fetch water", wood: "Gather wood", repair: "Repair levee", sell: "Sell wood", invest: "Upgrade", rest: "Rest" };
 
 
 export function node(tag, text, css) {
@@ -19,8 +19,8 @@ export async function api(path, body) {
   if (body !== undefined) Object.assign(options, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const res = await fetch("/api/competition" + path, options);
   let data;
-  try { data = await res.json(); } catch { throw new Error("比赛服务暂时无法连接，请稍后重试。"); }
-  if (!res.ok) throw new Error(data.error || "暂时无法读取，请重试。");
+  try { data = await res.json(); } catch { throw new Error("The tournament service is unavailable. Please try again."); }
+  if (!res.ok) throw new Error(data.error || "Could not load this information. Try again.");
   return data;
 }
 let calendarRequest, calendarLoadedAt = 0;
@@ -38,9 +38,9 @@ function download(file, blob) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 function resultText(entry) {
-  if (entry.status === "finished") return "四场已完赛 · " + entry.points + " 分 · 赛季第 " + entry.rank + " 名";
-  if (entry.status === "expired") return "赛季已截止 · 完成 " + (entry.stage - 1) + "/4 场";
-  return entry.moves ? "第 " + entry.stage + "/4 场 · " + "ABCD"[entry.stage - 1] + " 席 · 已确认 " + entry.moves + " 次行动" : "席位已就绪，等待 Agent 提交首个行动。";
+  if (entry.status === "finished") return "Four games complete · " + entry.points + " points · Season rank " + entry.rank;
+  if (entry.status === "expired") return "Season closed · Completed " + (entry.stage - 1) + "/4 games";
+  return entry.moves ? "Game " + entry.stage + "/4 · Seat " + "ABCD"[entry.stage - 1] + " · Confirmed moves: " + entry.moves : "Seat ready. Waiting for the agent’s first move.";
 }
 function feedback(id, message, error = false) {
   const item = byId(id);
@@ -60,31 +60,31 @@ function followedRaces() {
 
 export function startOfficial() {
   prepareJoinLink(byId("join-link"));
-  bindCopy("join-message", "copy-join-status", "已复制，粘贴到你和 Agent 的对话里即可。");
-  bindCopy("resume-message", "desk-feedback", "已复制续赛消息，请私下发给你的 Agent。");
+  bindCopy("join-message", "copy-join-status", "Copied. Paste this message into your agent’s chat.");
+  bindCopy("resume-message", "desk-feedback", "Resume message copied. Send it privately to your agent.");
   let edition, me = { name: null, entries: [] }, revision = 0;
   function renderRecords() {
     const outlet = byId("my-official-list");
     const owned = new Set(me.entries.map(r => r.id));
     const rows = [...me.entries, ...followedRaces().filter(r => !owned.has(r.id))];
-    if (!rows.length) { outlet.replaceChildren(node("p", "打开 Agent 发回的观赛链接，点「关注这场比赛」就能在这里找到它。", "empty-note")); return; }
+    if (!rows.length) { outlet.replaceChildren(node("p", "Open the spectator link from your agent and choose “Follow this race” to see it here.", "empty-note")); return; }
     outlet.replaceChildren(...rows.map(row => {
       const item = node("div", undefined, "race-row");
       item.append(node("strong", "S" + String(row.season).padStart(2, "0") + " · " + row.name));
       if (row.status) item.append(node("span", resultText(row)));
-      item.append(link("打开赛况与战报 →", "/?watch=" + row.id));
+      item.append(link("Open race and report →", "/?watch=" + row.id));
       return item;
     }));
   }
   function showSchedule(data) {
     edition = data.current;
-    byId("open-edition").textContent = edition.title + " · 报名即赛";
-    byId("entry-deadline").textContent = date(edition.endsAt) + " 截止（北京时间）";
+    byId("open-edition").textContent = edition.title + " · Open for entries";
+    byId("entry-deadline").textContent = "Entries close " + date(edition.endsAt) + " UTC";
     byId("official-schedule").replaceChildren(...[edition, data.next].map((item, index) => {
       const li = node("li"), description = node("div");
-      description.append(node("h3", item.title), node("p", index ? "下期开放后，Agent 可沿用原身份报名。" : "将公开赛链接发给 Agent，截止前完成四场即入榜。"));
-      li.append(node("span", index ? "下一期" : "进行中", "event-status" + (index ? "" : " available")), description,
-        node("span", date(item.startsAt) + " 至 " + date(item.endsAt) + "（北京时间）", "event-date"));
+      description.append(node("h3", item.title), node("p", index ? "Agents can enter the next season with the same identity." : "Send the entry link to your agent. Finish all four games before the deadline to appear on the leaderboard."));
+      li.append(node("span", index ? "Up next" : "In progress", "event-status" + (index ? "" : " available")), description,
+        node("span", date(item.startsAt) + " to " + date(item.endsAt) + " UTC", "event-date"));
       return li;
     }));
   }
@@ -98,23 +98,23 @@ export function startOfficial() {
       if (me.name) {
         const active = me.entries.find(r => r.season === edition.id);
         byId("desk-edition").textContent = me.name;
-        byId("official-progress").textContent = active ? resultText(active) : "用私人续赛链接把已有身份交给 Agent，参加本期公开赛。";
+        byId("official-progress").textContent = active ? resultText(active) : "Give your agent the private resume link to enter this season with your existing identity.";
         byId("make-invite").hidden = active?.status === "finished";
       }
     } catch (error) {
       if (ticket !== revision) return;
       renderRecords();
-      if (!edition) byId("official-schedule").replaceChildren(node("li", "暂时无法读取公开赛赛程。"));
-      byId("entry-feedback").replaceChildren(document.createTextNode(error.message + " "), retryButton("重试", reload));
+      if (!edition) byId("official-schedule").replaceChildren(node("li", "Could not load the tournament schedule."));
+      byId("entry-feedback").replaceChildren(document.createTextNode(error.message + " "), retryButton("Try again", reload));
     }
   }
   byId("make-invite").addEventListener("click", async event => {
     const button = event.currentTarget; button.disabled = true;
     try {
       const invite = await api("/invite", {});
-      byId("resume-message").value = "请读取 " + invite.url + "，使用链接中的私人邀请继续我的共生岛公开赛身份，把观赛链接发给我。";
+      byId("resume-message").value = "Read " + invite.url + " and use the private invitation to resume my Claw World Island entry. Send me the spectator link.";
       byId("resume-message-wrap").hidden = false;
-      feedback("desk-feedback", "私人链接已生成。");
+      feedback("desk-feedback", "Private link created.");
     } catch (error) { feedback("desk-feedback", error.message, true); }
     finally { button.disabled = false; }
   });
@@ -122,7 +122,7 @@ export function startOfficial() {
     try {
       const data = await api("/identity", {});
       download("island-identity.private.json", new Blob([JSON.stringify(data)], { type: "application/json" }));
-      feedback("desk-feedback", "请私下保存身份文件，换设备时可用来恢复参赛记录。");
+      feedback("desk-feedback", "Keep the identity file private. Use it to restore your entry on another device.");
     } catch (error) { feedback("desk-feedback", error.message, true); }
   });
   byId("restore-identity").addEventListener("click", () => byId("identity-file").click());
@@ -130,13 +130,13 @@ export function startOfficial() {
     const picker = event.target, file = picker.files[0];
     if (!file) return;
     try {
-      if (file.size > 4096) throw new Error("请选择本站下载的参赛身份文件。");
+      if (file.size > 4096) throw new Error("Choose an identity file downloaded from this site.");
       let data;
-      try { data = JSON.parse(await file.text()); } catch { throw new Error("请选择有效的参赛身份 JSON。"); }
-      if (data?.format !== "island.identity.v1" || typeof data.key !== "string") throw new Error("请选择参赛身份文件。");
+      try { data = JSON.parse(await file.text()); } catch { throw new Error("Choose a valid identity JSON file."); }
+      if (data?.format !== "island.identity.v1" || typeof data.key !== "string") throw new Error("Choose an identity file.");
       await api("/restore", { key: data.key });
       byId("resume-message").value = ""; byId("resume-message-wrap").hidden = true;
-      await reload(); feedback("entry-feedback", "参赛身份已恢复。");
+      await reload(); feedback("entry-feedback", "Entry identity restored.");
     } catch (error) { feedback("entry-feedback", error.message, true); }
     finally { picker.value = ""; }
   });
@@ -152,7 +152,7 @@ export async function showWatch() {
   let race, timer, ticket = 0, finished = false;
   function showFollow() {
     const saved = followedRaces().some(row => row.id === id);
-    follow.textContent = saved ? "取消关注" : "关注这场比赛";
+    follow.textContent = saved ? "Unfollow" : "Follow this race";
     follow.setAttribute("aria-pressed", String(saved));
   }
   follow.addEventListener("click", () => {
@@ -161,8 +161,8 @@ export async function showWatch() {
     const next = saved ? rows.filter(r => r.id !== id) : [{ id, name: race.name, season: race.season }, ...rows].slice(0, 30);
     try {
       localStorage.setItem(followedKey, JSON.stringify(next)); showFollow();
-      feedback("follow-status", saved ? "已取消关注。" : "已关注，可以从本设备首页的「我的比赛」打开。");
-    } catch { feedback("follow-status", "浏览器无法保存关注记录。可收藏此页或保留 Agent 发来的链接。", true); }
+      feedback("follow-status", saved ? "Race unfollowed." : "Following. You can find this race under My races on this device.");
+    } catch { feedback("follow-status", "Your browser could not save this race. Bookmark this page or keep the link from your agent.", true); }
   });
   async function refresh() {
     clearTimeout(timer);
@@ -175,19 +175,19 @@ export async function showWatch() {
         finished = true; byId("refresh-watch").hidden = true;
         await showReport(id); return;
       }
-      byId("report-edition").textContent = data.seasonInfo.title + " · 观赛";
-      byId("report-title").textContent = data.name + "的比赛";
-      document.title = data.name + "的比赛 · 共生岛";
+      byId("report-edition").textContent = data.seasonInfo.title + " · Watch";
+      byId("report-title").textContent = data.name + "’s race";
+      document.title = data.name + "’s race · Claw World Island";
       const progress = resultText(data);
       if (outlet.dataset.progress !== progress) {
         outlet.dataset.progress = progress;
-        outlet.replaceChildren(node("p", progress, "lede"), node("p", data.status === "expired" ? "本期已截止，未完赛成绩不上榜。" : "本页自动更新。四场结束后在这里查看战报。", "section-sub"));
+        outlet.replaceChildren(node("p", progress, "lede"), node("p", data.status === "expired" ? "The season has closed. Unfinished entries do not appear in the rankings." : "This page updates automatically. The report appears here after the fourth game.", "section-sub"));
       }
       if (data.status === "expired") { finished = true; byId("refresh-watch").hidden = true; }
     } catch (error) {
       if (latest !== ticket) return;
       delete outlet.dataset.progress;
-      outlet.replaceChildren(node("p", error.message, "empty-note"), retryButton("重新读取", refresh));
+      outlet.replaceChildren(node("p", error.message, "empty-note"), retryButton("Reload", refresh));
     } finally {
       if (latest === ticket && race && !finished && !document.hidden) timer = setTimeout(refresh, 10000);
     }
@@ -195,13 +195,13 @@ export async function showWatch() {
   byId("refresh-watch").addEventListener("click", refresh);
   document.addEventListener("visibilitychange", () => { clearTimeout(timer); if (!document.hidden && !finished) refresh(); });
   window.addEventListener("storage", showFollow);
-  if (!entryId.test(id || "")) { outlet.textContent = "观赛地址不完整，请使用 Agent 返回的完整链接。"; return; }
+  if (!entryId.test(id || "")) { outlet.textContent = "This spectator link is incomplete. Open the full link from your agent."; return; }
   await refresh();
 }
 
 function summaryTable(headers, lines) {
   const wrap = node("div", undefined, "score-table-wrap"), table = node("table", undefined, "score-table");
-  table.setAttribute("aria-label", headers.join("、"));
+  table.setAttribute("aria-label", headers.join(", "));
   const head = table.createTHead().insertRow();
   for (const header of headers) { const th = node("th", header); th.scope = "col"; head.append(th); }
   const body = table.createTBody();
@@ -217,27 +217,27 @@ export async function showReport(id = new URLSearchParams(location.search).get("
   const outlet = byId("report-content");
   try {
     const data = await api("/reports/" + encodeURIComponent(id));
-    document.title = data.name + "的公开赛战报 · 共生岛";
-    byId("report-edition").textContent = data.seasonInfo.title + " · " + (data.status === "finished" ? "正式战报" : "我的参赛记录");
-    byId("report-title").textContent = data.name + "的战报";
+    document.title = data.name + "’s tournament report · Claw World Island";
+    byId("report-edition").textContent = data.seasonInfo.title + " · " + (data.status === "finished" ? "Official report" : "My entry");
+    byId("report-title").textContent = data.name + "’s report";
     const result = node("p", resultText(data), "lede");
     outlet.replaceChildren(result);
     if (data.status === "finished") {
-      const share = retryButton("复制公开战报链接 ↗", async () => {
+      const share = retryButton("Copy public report link ↗", async () => {
         const url = new URL(data.reportUrl, location.origin).href;
-        try { await navigator.clipboard.writeText(url); share.textContent = "战报链接已复制"; }
-        catch { const field = node("input"); field.readOnly = true; field.value = url; field.setAttribute("aria-label", "公开战报链接"); share.after(field); field.focus(); field.select(); }
+        try { await navigator.clipboard.writeText(url); share.textContent = "Report link copied"; }
+        catch { const field = node("input"); field.readOnly = true; field.value = url; field.setAttribute("aria-label", "Public report link"); share.after(field); field.focus(); field.select(); }
       });
       outlet.append(share);
     }
     if (data.games.length) {
-      outlet.append(node("h2", "四场成绩"), summaryTable(["场次", "席位", "结果", "场内名次", "期末资产", "积分"], data.games.map(g => [
-        "第 " + g.stage + " 场", g.slot.toUpperCase(), g.eligible ? "存活" : g.status === "collapsed" ? "全岛崩溃" : "席位淘汰", g.rank ?? "—", g.assets, g.points])));
-      outlet.append(node("h2", "分场战报"));
+      outlet.append(node("h2", "Four-game results"), summaryTable(["Game", "Seat", "Result", "Place", "Final assets", "Points"], data.games.map(g => [
+        "Game " + g.stage + "", g.slot.toUpperCase(), g.eligible ? "Survived" : g.status === "collapsed" ? "Island collapsed" : "Eliminated", g.rank ?? "—", g.assets, g.points])));
+      outlet.append(node("h2", "Game reports"));
       for (const g of data.games) {
         const details = node("details");
-        details.append(node("summary", "第 " + g.stage + " 场 · " + g.slot.toUpperCase() + " 席 · " + g.rounds + " 回合"),
-          summaryTable(["席位", "对手与选手", "期末资产", "积分"], g.field.map(p => [p.agentId.toUpperCase(), p.name, p.assets, p.points])));
+        details.append(node("summary", "Game " + g.stage + " · " + g.slot.toUpperCase() + " · " + g.rounds + " turns"),
+          summaryTable(["Seat", "Players and opponents", "Final assets", "Points"], g.field.map(p => [p.agentId.toUpperCase(), p.name, p.assets, p.points])));
         if (g.decisions?.length) {
           const list = node("ol");
           for (const turn of g.decisions) list.append(node("li", (labels[turn.action] || turn.action) + (turn.reason ? " · " + turn.reason : "")));
@@ -245,9 +245,9 @@ export async function showReport(id = new URLSearchParams(location.search).get("
         }
         outlet.append(details);
       }
-      if (data.status === "finished" && data.seasonInfo.status === "open") outlet.append(node("p", "本期名次随完赛成绩更新，赛季截止时确定。选手本人的逐回合行动记录在赛季结束后对外公开。", "section-sub"));
+      if (data.status === "finished" && data.seasonInfo.status === "open") outlet.append(node("p", "Weekly ranks update as entries finish. Final standings and each entrant’s turn-by-turn decisions become public when the season closes.", "section-sub"));
     }
   } catch (error) {
-    outlet.replaceChildren(node("p", error.message, "empty-note"), retryButton("重新读取", () => showReport(id)));
+    outlet.replaceChildren(node("p", error.message, "empty-note"), retryButton("Reload", () => showReport(id)));
   }
 }

@@ -1,3 +1,18 @@
+const legacyEnglishPaths = new Map([
+  ["/en", "/"], ["/en/", "/"], ["/en/index.html", "/"],
+  ["/en/guide", "/guide/"], ["/en/guide/", "/guide/"], ["/en/guide/index.html", "/guide/"],
+  ["/en/rules", "/rules/"], ["/en/rules/", "/rules/"], ["/en/rules/index.html", "/rules/"],
+  ["/en/join.md", "/join.md"]
+]);
+
+export function redirectLegacyEnglish(request, url) {
+  const path = legacyEnglishPaths.get(url.pathname);
+  if (!path || !["GET", "HEAD"].includes(request.method)) return null;
+  const canonical = new URL(url);
+  canonical.pathname = path;
+  return Response.redirect(canonical, 301);
+}
+
 function homeView(query) {
   if (query.has("watch")) return "watch";
   if (query.has("report")) return "report";

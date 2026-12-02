@@ -14,7 +14,7 @@ export function bindCopy(targetId, statusId, success) {
         const range = document.createRange(); range.selectNodeContents(target);
         const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
       }
-      status.textContent = document.documentElement.lang === "en" ? "Message selected. Copy it and paste it into your agent’s chat." : "已选中参赛消息，请手动复制并发给 Agent。";
+      status.textContent = "Message selected. Copy it and paste it into your agent’s chat.";
     }
   };
   if ("commandForElement" in HTMLButtonElement.prototype) {

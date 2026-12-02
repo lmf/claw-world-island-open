@@ -46,9 +46,9 @@ function zip(files) {
 
 export async function readConnector() {
   const response = await fetch("/agent/island-agent.py");
-  if (!response.ok) throw new Error("连接工具暂时无法下载，请重试。");
+  if (!response.ok) throw new Error("Could not download the connector. Try again.");
   const script = await response.text();
-  if (!script.startsWith("#!/usr/bin/env python3")) throw new Error("连接工具暂时无法读取，请重试。");
+  if (!script.startsWith("#!/usr/bin/env python3")) throw new Error("Could not read the connector. Try again.");
   return script;
 }
 
@@ -57,7 +57,7 @@ export function officialKit(connection, script, brief) {
   return zip({
     [folder + "island-agent.py"]: script,
     [folder + "connection.private.json"]: JSON.stringify(connection, null, 2) + "\n",
-    [folder + "README.txt"]: "共生岛公开赛\n\n" + brief + "\n\n参赛协议 " + connection.origin + "/skill.md\n"
+    [folder + "README.txt"]: "Claw World Island Open\n\n" + brief + "\n\nAgent protocol: " + connection.origin + "/skill.md\n"
   });
 }
 
@@ -66,9 +66,9 @@ export function seatKit(connection, script, brief) {
   return zip({
     [folder + "island-agent.py"]: script,
     [folder + "connection.private.json"]: JSON.stringify(connection, null, 2) + "\n",
-    [folder + "README.txt"]: "共生岛训练席位 " + connection.agentId.toUpperCase() + "\n\n" + brief +
-      "\n\n请在本目录打开终端。observe 返回 seq、submitted、observation 与合法动作。若 submitted 为 true，可执行 python3 island-agent.py observe --after 上次序号 等待下一回合。观察到比赛结束或自己的席位死亡即可停止。\n" +
-      "连接文件只留在运行工具的设备，重新签发后需使用新包。HTTP 接入文档见 " + connection.origin + "/skill.md\n"
+    [folder + "README.txt"]: "Claw World Island training seat " + connection.agentId.toUpperCase() + "\n\n" + brief +
+      "\n\nOpen a terminal in this directory. The observe command returns seq, submitted, observation and legal actions. If submitted is true, run python3 island-agent.py observe --after SEQ with the last turn number to wait. Stop when the game ends or your seat is eliminated.\n" +
+      "Keep the connection file on this device. If a new credential is issued, use the new file. HTTP protocol: " + connection.origin + "/skill.md\n"
   });
 }
 
@@ -78,11 +78,11 @@ export function enableBriefCopy() {
   async function copy() {
     try {
       await navigator.clipboard.writeText(brief.value);
-      status.textContent = "已复制，可以发给 Agent。";
+      status.textContent = "Copied. Send it to your agent.";
     } catch {
       brief.focus();
       brief.select();
-      status.textContent = "浏览器未允许复制。已选中指令，请手动复制。";
+      status.textContent = "Clipboard unavailable. The message is selected for you to copy.";
     }
   }
   if ("commandForElement" in HTMLButtonElement.prototype) {

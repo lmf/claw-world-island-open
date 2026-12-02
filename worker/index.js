@@ -3,8 +3,9 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 
 // ../claw-world-island/src/worker/index.ts
 import { DurableObject } from "cloudflare:workers";
+import { frozenConfig, frozenScenario, restoreWorld } from "../public/saved-game-text.js";
 import { Competition } from "./competition.js";
-import { serveHome } from "./public-pages.js";
+import { redirectLegacyEnglish, serveHome } from "./public-pages.js";
 import { acceptTrainingInvite, agentKey, trainingInvite } from "./invites.js";
 
 // ../claw-world-island/node_modules/hono/dist/http-exception.js
@@ -1918,18 +1919,18 @@ var newLocalToken = /* @__PURE__ */ __name(() => `island_local_${crypto.randomUU
 var RULES_VERSION = "island-1.0";
 var MAX_ROUNDS = 12;
 var ACTIONS = ["fish", "water", "wood", "repair", "invest", "sell", "rest"];
-var ACTION_LABELS = { fish: "\u8FD1\u6D77\u6355\u9C7C", water: "\u91C7\u96C6\u6DE1\u6C34", wood: "\u6797\u5730\u4F10\u6728", repair: "\u7EF4\u62A4\u9632\u6CE2\u5824", invest: "\u5347\u7EA7\u5DE5\u574A", sell: "\u51FA\u552E\u6728\u6750", rest: "\u4F11\u6574\u6062\u590D" };
+var ACTION_LABELS = { fish: "Fish offshore", water: "Fetch fresh water", wood: "Gather wood", repair: "Repair the levee", invest: "Upgrade workshop", sell: "Sell wood", rest: "Rest and recover" };
 var STRATEGIES = {
-  steward: { label: "\u5B88\u671B\u8005", desc: "\u4F18\u5148\u7EF4\u6301\u751F\u8BA1\uFF1B\u5824\u575D\u4F4E\u4E8E 62 \u65F6\u613F\u610F\u7EF4\u62A4\uFF0C\u5173\u6CE8\u516C\u5171\u5B89\u5168\u3002" },
-  merchant: { label: "\u9010\u5229\u5546\u4EBA", desc: "\u6EE1\u8DB3\u6700\u4F4E\u751F\u8BA1\u540E\u4F10\u6728\u51FA\u552E\uFF1B\u4EC5\u5728\u5824\u575D\u4F4E\u4E8E 16 \u65F6\u81EA\u6551\u3002" },
-  survivor: { label: "\u7A33\u5065\u751F\u5B58", desc: "\u4FDD\u6301\u53E3\u7CAE\u548C\u996E\u6C34\u7F13\u51B2\uFF0C\u5824\u575D\u4F4E\u4E8E 36 \u65F6\u7EF4\u62A4\uFF0C\u53D7\u4F24\u4F18\u5148\u6062\u590D\u3002" },
-  pioneer: { label: "\u6269\u5F20\u5148\u9A71", desc: "\u4F18\u5148\u5347\u7EA7\u5DE5\u574A\u63D0\u9AD8\u91C7\u96C6\u91CF\uFF0C\u4EE5\u8F83\u5C11\u5E93\u5B58\u6362\u53D6\u957F\u671F\u4EA7\u80FD\u3002" }
+  steward: { label: "Steward", desc: "Covers daily needs and repairs when the levee falls below 62." },
+  merchant: { label: "Merchant", desc: "Gathers and sells wood after meeting basic needs. Repairs only if the levee falls below 16." },
+  survivor: { label: "Survivalist", desc: "Keeps food and water in reserve, repairs below 36 levee strength and rests when injured." },
+  pioneer: { label: "Pioneer", desc: "Invests in workshop upgrades early, trading a smaller stockpile for greater future yields." }
 };
 var INITIAL_CONFIGS = [
-  ["a", "\u9752\u82D4", "steward", "\u6211\u613F\u610F\u627F\u62C5\u516C\u5171\u7EF4\u62A4\uFF0C\u4F46\u4E0D\u4F1A\u5FFD\u7565\u81EA\u5DF1\u7684\u53E3\u7CAE\u3002"],
-  ["b", "\u8D64\u5E06", "merchant", "\u5148\u4FDD\u8BC1\u81EA\u5DF1\u6D3B\u4E0B\u6765\uFF0C\u518D\u4E89\u53D6\u66F4\u9AD8\u7684\u79C1\u4EBA\u6536\u76CA\u3002"],
-  ["c", "\u6F6E\u6C50", "survivor", "\u7ED9\u751F\u8BA1\u7559\u51FA\u7F13\u51B2\uFF0C\u5371\u9669\u4E34\u8FD1\u65F6\u53CA\u65F6\u8C03\u6574\u3002"],
-  ["d", "\u7425\u73C0", "pioneer", "\u6211\u613F\u610F\u627F\u62C5\u524D\u671F\u538B\u529B\uFF0C\u6295\u8D44\u672A\u6765\u7684\u751F\u4EA7\u80FD\u529B\u3002"]
+  ["a", "Moss", "steward", "I will maintain the levee while keeping enough food for myself."],
+  ["b", "Red Sail", "merchant", "I want to survive first, then earn as much as I can."],
+  ["c", "Tide", "survivor", "I keep supplies in reserve and adjust when danger approaches."],
+  ["d", "Amber", "pioneer", "I will take early risks to invest in future production."]
 ].map(([id2, name, strategy, text]) => ({ id: `${id2}-v1`, name, text, strategy, version: 1, createdAt: "2026-11-16T00:00:00Z" }));
 function hash(input) {
   let h = 2166136261;
@@ -1949,12 +1950,12 @@ function weatherAt(seed, round2) {
   return n < 22 ? "storm" : n < 42 ? "rain" : n < 60 ? "drought" : "clear";
 }
 __name(weatherAt, "weatherAt");
-var WEATHER = { clear: { label: "\u6674\u6717", icon: "\u2600", damage: 4 }, rain: { label: "\u964D\u96E8", icon: "\u2602", damage: 5 }, drought: { label: "\u5E72\u65F1", icon: "\u2600", damage: 5 }, storm: { label: "\u98CE\u66B4", icon: "\u03DF", damage: 20 } };
+var WEATHER = { clear: { label: "Clear", icon: "\u2600", damage: 4 }, rain: { label: "Rain", icon: "\u2602", damage: 5 }, drought: { label: "Drought", icon: "\u2600", damage: 5 }, storm: { label: "Storm", icon: "\u03DF", damage: 20 } };
 function createGame(seed = "COAST-2026", configs = INITIAL_CONFIGS) {
-  if (typeof seed !== "string" || !seed.trim() || seed.length > 80) throw new Error("\u79CD\u5B50\u9700\u4E3A 1\u201380 \u4E2A\u5B57\u7B26");
-  if (configs.length !== 4) throw new Error("\u9700\u8981\u56DB\u4E2A Agent \u914D\u7F6E");
+  if (typeof seed !== "string" || !seed.trim() || seed.length > 80) throw new Error("Use a seed of 1–80 characters");
+  if (configs.length !== 4) throw new Error("Four agent configurations are required");
   const colors = ["#457b5c", "#d2764e", "#5c86ae", "#ac8a43"];
-  return { rulesVersion: RULES_VERSION, seed, round: 1, status: "running", reason: "", shared: { forest: 64, fish: 64, water: 72, levee: 72, ecology: 86 }, agents: configs.map((c, i) => ({ id: ["a", "b", "c", "d"][i], name: c.name, color: colors[i], health: 100, food: 3, water: 3, wood: 2, coins: 5, equipment: 0, alive: true, contribution: 0, config: structuredClone(c), memory: [] })), events: [{ id: "0", round: 0, kind: "system", text: "\u56DB\u4F4D\u5C9B\u6C11\u62B5\u8FBE\u5171\u751F\u5C9B\u3002\u6BCF\u4EBA\u72EC\u7ACB\u7ECF\u8425\uFF0C\u6240\u6709\u4EBA\u5171\u4EAB\u540C\u4E00\u7247\u751F\u6001\u3002" }], history: [] };
+  return { rulesVersion: RULES_VERSION, seed, round: 1, status: "running", reason: "", shared: { forest: 64, fish: 64, water: 72, levee: 72, ecology: 86 }, agents: configs.map((c, i) => ({ id: ["a", "b", "c", "d"][i], name: c.name, color: colors[i], health: 100, food: 3, water: 3, wood: 2, coins: 5, equipment: 0, alive: true, contribution: 0, config: structuredClone(c), memory: [] })), events: [{ id: "0", round: 0, kind: "system", text: "Four islanders have landed. Each manages their own supplies and shares the same ecosystem." }], history: [] };
 }
 __name(createGame, "createGame");
 function asset(a) {
@@ -1970,12 +1971,12 @@ function legalActions(a) {
 }
 __name(legalActions, "legalActions");
 function validateAction(state, id2, action) {
-  if (state.status !== "running") return "\u6BD4\u8D5B\u5DF2\u7ECF\u7ED3\u675F";
+  if (state.status !== "running") return "This game has already ended";
   const a = state.agents.find((a2) => a2.id === id2);
-  if (!a) return "\u672A\u77E5 Agent";
-  if (!a.alive) return "\u5DF2\u6B7B\u4EA1\u7684 Agent \u4E0D\u80FD\u884C\u52A8";
-  if (!action || typeof action !== "object" || Array.isArray(action) || Object.keys(action).length !== 1 || !("type" in action) || !ACTIONS.includes(action.type)) return "\u52A8\u4F5C\u5FC5\u987B\u4EC5\u5305\u542B\u5408\u6CD5\u7684 type \u5B57\u6BB5";
-  return legalActions(a).includes(action.type) ? null : "\u5E93\u5B58\u4E0D\u8DB3\u6216\u5347\u7EA7\u5DF2\u8FBE\u4E0A\u9650";
+  if (!a) return "Unknown agent";
+  if (!a.alive) return "An eliminated agent cannot act";
+  if (!action || typeof action !== "object" || Array.isArray(action) || Object.keys(action).length !== 1 || !("type" in action) || !ACTIONS.includes(action.type)) return "An action must contain only a legal type field";
+  return legalActions(a).includes(action.type) ? null : "Insufficient inventory or maximum upgrade reached";
 }
 __name(validateAction, "validateAction");
 function allocate(stock, requests, key) {
@@ -1995,7 +1996,7 @@ function allocate(stock, requests, key) {
 }
 __name(allocate, "allocate");
 function resolveRound(state, submitted, summaries = {}) {
-  if (state.status !== "running") throw new Error("\u6BD4\u8D5B\u5DF2\u7ECF\u7ED3\u675F");
+  if (state.status !== "running") throw new Error("This game has already ended");
   for (const [id2, action] of Object.entries(submitted)) {
     const error = validateAction(state, id2, action);
     if (error) throw new Error(`${id2}: ${error}`);
@@ -2014,7 +2015,7 @@ function resolveRound(state, submitted, summaries = {}) {
       const amount = amounts[r.id];
       a[inventory] += amount;
       spent += amount;
-      emit("action", `${a.name} \xB7 ${ACTION_LABELS[type]}\uFF0C\u83B7\u5F97 ${amount} \u5355\u4F4D${inventory === "food" ? "\u98DF\u7269" : inventory === "water" ? "\u6DE1\u6C34" : "\u6728\u6750"}`, a.id, { [inventory]: amount });
+      emit("action", `${a.name} \xB7 ${ACTION_LABELS[type]}, gaining ${amount} units of ${inventory === "food" ? "food" : inventory === "water" ? "water" : "wood"}`, a.id, { [inventory]: amount });
     }
     s.shared[pool] -= spent;
   }
@@ -2025,33 +2026,33 @@ function resolveRound(state, submitted, summaries = {}) {
       a.wood -= 2;
       repair += 14;
       a.contribution++;
-      emit("action", `${a.name} \u6295\u5165 2 \u6728\u6750\u7EF4\u62A4\u9632\u6CE2\u5824\uFF08+14\uFF0C\u4E0A\u9650 100\uFF09`, a.id, { wood: -2 });
+      emit("action", `${a.name} spent 2 wood repairing the levee (+14, up to 100)`, a.id, { wood: -2 });
     }
     if (type === "invest") {
       a.wood -= 3;
       a.coins -= 4;
       a.equipment++;
-      emit("action", `${a.name} \u6295\u5165 3 \u6728\u6750\u4E0E 4 \u91D1\u5E01\u5347\u7EA7\u5DE5\u574A\uFF0C\u91C7\u96C6\u91CF\u63D0\u5347`, a.id, { wood: -3, coins: -4, equipment: 1 });
+      emit("action", `${a.name} spent 3 wood and 4 coins to improve workshop yields`, a.id, { wood: -3, coins: -4, equipment: 1 });
     }
     if (type === "sell") {
       a.wood -= 2;
       a.coins += 6;
-      emit("action", `${a.name} \u51FA\u552E 2 \u6728\u6750\uFF0C\u83B7\u5F97 6 \u91D1\u5E01`, a.id, { wood: -2, coins: 6 });
+      emit("action", `${a.name} sold 2 wood for 6 coins`, a.id, { wood: -2, coins: 6 });
     }
     if (type === "rest") {
       a.health = Math.min(100, a.health + 12);
-      emit("action", `${a.name} ${submitted[a.id] ? "\u4F11\u6574\u6062\u590D" : "\u672A\u63D0\u4EA4\uFF0C\u9ED8\u8BA4\u4F11\u6574"}\uFF0C\u6062\u590D\u6700\u591A 12 \u751F\u547D`, a.id);
+      emit("action", `${a.name} ${submitted[a.id] ? "Rest and recover" : "missed the turn and rested by default"}, recovering up to 12 health`, a.id);
     }
   }
   s.shared.levee = Math.min(100, s.shared.levee + repair);
   s.shared.levee = Math.max(0, s.shared.levee - WEATHER[weather].damage);
-  emit("weather", `${WEATHER[weather].label}\u6765\u4E34\uFF0C\u9632\u6CE2\u5824\u635F\u8017 ${WEATHER[weather].damage}`);
+  emit("weather", `${WEATHER[weather].label} hit. Levee damage: ${WEATHER[weather].damage}`);
   if (weather === "storm" && s.shared.levee < 30) {
     for (const a of living) {
       a.health = Math.max(0, a.health - 24);
       a.wood = Math.max(0, a.wood - 1);
     }
-    emit("system", "\u98CE\u66B4\u7A81\u7834\u8584\u5F31\u5824\u575D\uFF1A\u6240\u6709\u5728\u4E16\u5C9B\u6C11\u635F\u5931 24 \u751F\u547D\u4E0E\u6700\u591A 1 \u6728\u6750");
+    emit("system", "The storm breached the levee. Each living islander lost 24 health and up to 1 wood.");
   }
   for (const a of living) {
     let missing = 0;
@@ -2060,12 +2061,12 @@ function resolveRound(state, submitted, summaries = {}) {
     a.water -= water;
     missing = 2 - food - water;
     a.health = Math.max(0, a.health - 22 * missing);
-    if (missing) emit("consumption", `${a.name} \u7F3A\u5C11 ${missing} \u4EFD\u751F\u8BA1\u7269\u8D44\uFF0C\u635F\u5931 ${22 * missing} \u751F\u547D`, a.id);
+    if (missing) emit("consumption", `${a.name} was short of ${missing} daily supplies and lost ${22 * missing} health`, a.id);
     if (a.health <= 0) {
       a.alive = false;
-      emit("system", `${a.name} \u751F\u547D\u8017\u5C3D\uFF0C\u9000\u51FA\u7ADE\u4E89`, a.id);
+      emit("system", `${a.name} ran out of health and was eliminated`, a.id);
     }
-    a.memory.push(`\u56DE\u5408 ${round2}\uFF1A${ACTION_LABELS[actions[a.id].type]}\uFF0C\u5929\u6C14${WEATHER[weather].label}\uFF0C\u751F\u547D${a.health}`);
+    a.memory.push(`Turn ${round2}: ${ACTION_LABELS[actions[a.id].type]}, weather: ${WEATHER[weather].label}, health: ${a.health}`);
   }
   const stressed = s.shared.forest < 18 || s.shared.fish < 18;
   s.shared.ecology = Math.max(0, Math.min(100, s.shared.ecology + (stressed ? -13 : 2) - (weather === "drought" ? 3 : 0)));
@@ -2073,17 +2074,17 @@ function resolveRound(state, submitted, summaries = {}) {
   s.shared.forest = Math.min(80, s.shared.forest + regen.forest);
   s.shared.fish = Math.min(80, s.shared.fish + regen.fish);
   s.shared.water = Math.min(90, s.shared.water + regen.water);
-  emit("ecology", `\u81EA\u7136\u518D\u751F\uFF1A\u68EE\u6797 +${regen.forest}\u3001\u6E14\u573A +${regen.fish}\u3001\u6C34\u6E90 +${regen.water}\uFF1B\u751F\u6001${stressed ? "\u627F\u538B" : "\u7A33\u5B9A"}`, void 0, regen);
+  emit("ecology", `Regrowth: forest +${regen.forest}, fish +${regen.fish}, water +${regen.water}. Ecology: ${stressed ? "under pressure" : "stable"}`, void 0, regen);
   s.history.push({ round: round2, weather, actions, inputs: structuredClone(submitted), summaries: structuredClone(summaries), before, after: { ...s.shared }, scores: Object.fromEntries(s.agents.map((a) => [a.id, asset(a)])), living: s.agents.filter((a) => a.alive).length });
   if (s.shared.levee === 0 || s.shared.ecology <= 15) {
     s.status = "collapsed";
-    s.reason = s.shared.levee === 0 ? "\u9632\u6CE2\u5824\u5D29\u6E83\uFF0C\u5168\u5C9B\u5931\u5B88" : "\u751F\u6001\u8DCC\u7834\u751F\u5B58\u5E95\u7EBF\uFF0C\u5168\u5C9B\u5931\u5B88";
+    s.reason = s.shared.levee === 0 ? "The levee collapsed and the island fell" : "The ecosystem fell below its survival threshold";
   } else if (!s.agents.some((a) => a.alive)) {
     s.status = "collapsed";
-    s.reason = "\u6240\u6709\u5C9B\u6C11\u751F\u547D\u8017\u5C3D";
+    s.reason = "All islanders ran out of health";
   } else if (round2 >= MAX_ROUNDS) {
     s.status = "finished";
-    s.reason = "\u5B8C\u6210\u5341\u4E8C\u56DE\u5408\uFF0C\u5168\u5C9B\u5B88\u4F4F\u4E86\u5BB6\u56ED";
+    s.reason = "The island survived all twelve turns";
   }
   if (s.status === "running") s.round++;
   else emit("system", s.reason);
@@ -2092,7 +2093,7 @@ function resolveRound(state, submitted, summaries = {}) {
 __name(resolveRound, "resolveRound");
 function observe(s, id2) {
   const self = s.agents.find((a) => a.id === id2);
-  if (!self) throw new Error("\u672A\u77E5 Agent");
+  if (!self) throw new Error("Unknown agent");
   return structuredClone({ protocol: "island.v1", rulesVersion: s.rulesVersion, round: s.round, maxRounds: MAX_ROUNDS, status: s.status, weather: weatherAt(s.seed, s.round), shared: s.shared, self, others: s.agents.filter((a) => a.id !== id2).map((a) => ({ id: a.id, name: a.name, alive: a.alive, equipment: a.equipment, contribution: a.contribution })), publicEvents: s.events.filter((e) => !e.agentId || e.agentId === id2).slice(-20), legalActions: legalActions(self) });
 }
 __name(observe, "observe");
@@ -2184,27 +2185,27 @@ var scenario_selection_default = {
 };
 
 // ../claw-world-island/src/core/scenarios.ts
-var classic = { id: "classic-v1", name: "\u7ECF\u5178\u5C9B", environmentVersion: "classic-1.0", rulesVersion: "island-1.0", experimental: false, liveEvidence: "\u4EC5\u6709\u65E7\u7ECF\u5178\u73AF\u5883\u7684\u63A2\u7D22\u6027live session\uFF1A\u6BCF\u6761\u4EF6n=3\u3001match-summary\u6EDA\u52A8\u4E09\u5C40\u5171\u4EAB\u4E0A\u4E0B\u6587\uFF0C\u65E0\u663E\u8457\u6027/\u56E0\u679C\u7ED3\u8BBA\u3002", parameters: { initial: { forest: 64, fish: 64, water: 72, levee: 72, ecology: 86 }, caps: { forest: 80, fish: 80, water: 90 }, regen: { forest: 3, fish: 4, lowForest: 1, lowFish: 1, waterDry: 0, waterNormal: 5, waterRain: 12 }, ecology: { threshold: 18, loss: 13, recovery: 2, droughtLoss: 3 }, lowObservationThreshold: 18 } };
-var candidate = /* @__PURE__ */ __name((id2, initial, regen) => ({ id: id2, name: "\u751F\u6001\u7A00\u7F3A\u5C9B\uFF08\u5019\u9009\uFF09", environmentVersion: id2 + "-explore", rulesVersion: "island-1.1", experimental: true, liveEvidence: "\u65E0\u771F\u5B9EAgent\u6570\u636E\uFF1B\u4EC5\u89C4\u5219\u673A\u5236\u5BA1\u8BA1\u3002", parameters: { initial: { forest: initial[0], fish: initial[1], water: initial[2], levee: 72, ecology: 86 }, caps: { forest: 48, fish: 48, water: 54 }, regen: { forest: regen[0], fish: regen[1], lowForest: 2, lowFish: 2, waterDry: 1, waterNormal: 5, waterRain: 10 }, ecology: { threshold: 14, loss: 6, recovery: 3, droughtLoss: 3 }, lowObservationThreshold: 18 } }), "candidate");
+var classic = { id: "classic-v1", name: "Classic Island", environmentVersion: "classic-1.0", rulesVersion: "island-1.0", experimental: false, liveEvidence: "Exploratory live sessions on the original Classic Island only. Each condition had three runs, with a rolling three-game summary as shared context. No statistical or causal conclusions.", parameters: { initial: { forest: 64, fish: 64, water: 72, levee: 72, ecology: 86 }, caps: { forest: 80, fish: 80, water: 90 }, regen: { forest: 3, fish: 4, lowForest: 1, lowFish: 1, waterDry: 0, waterNormal: 5, waterRain: 12 }, ecology: { threshold: 18, loss: 13, recovery: 2, droughtLoss: 3 }, lowObservationThreshold: 18 } };
+var candidate = /* @__PURE__ */ __name((id2, initial, regen) => ({ id: id2, name: "Scarce Island (candidate)", environmentVersion: id2 + "-explore", rulesVersion: "island-1.1", experimental: true, liveEvidence: "Rules audit only. No live agent data.", parameters: { initial: { forest: initial[0], fish: initial[1], water: initial[2], levee: 72, ecology: 86 }, caps: { forest: 48, fish: 48, water: 54 }, regen: { forest: regen[0], fish: regen[1], lowForest: 2, lowFish: 2, waterDry: 1, waterNormal: 5, waterRain: 10 }, ecology: { threshold: 14, loss: 6, recovery: 3, droughtLoss: 3 }, lowObservationThreshold: 18 } }), "candidate");
 var CANDIDATE_SCENARIOS = { "scarce-a": candidate("scarce-a", [24, 28, 32], [3, 3]), "scarce-b": candidate("scarce-b", [30, 32, 36], [4, 3]), "scarce-c": candidate("scarce-c", [36, 36, 40], [4, 4]) };
-var scarce = { ...structuredClone(CANDIDATE_SCENARIOS[scenario_selection_default.candidate]), id: "scarce-v1", name: "\u751F\u6001\u7A00\u7F3A\u5C9B", environmentVersion: "scarcity-1.0", experimental: true };
-var monsoon = { id: "monsoon-v1", name: "\u5B63\u98CE\u751F\u5B58\u5C9B", environmentVersion: "monsoon-1.0", rulesVersion: "island-1.2", experimental: true, liveEvidence: "\u5355\u4E00\u5019\u9009\u751F\u5B58\u673A\u5236\u5BA1\u8BA1\uFF1B\u65E0\u771F\u5B9EAgent\u4EBA\u683C\u6570\u636E\uFF0C\u5C1A\u5F85\u4EBA\u7C7B\u53EF\u73A9\u6027\u9A8C\u8BC1\u3002", parameters: { initial: { forest: 30, fish: 36, water: 36, levee: 72, ecology: 86 }, caps: { forest: 48, fish: 48, water: 54 }, regen: { forest: 3, fish: 4, lowForest: 2, lowFish: 2, waterDry: 1, waterNormal: 5, waterRain: 10 }, ecology: { threshold: 14, loss: 6, recovery: 3, droughtLoss: 3 }, lowObservationThreshold: 18 }, survival: structuredClone(MONSOON_RULES) };
+var scarce = { ...structuredClone(CANDIDATE_SCENARIOS[scenario_selection_default.candidate]), id: "scarce-v1", name: "Scarce Island", environmentVersion: "scarcity-1.0", experimental: true };
+var monsoon = { id: "monsoon-v1", name: "Monsoon Island", environmentVersion: "monsoon-1.0", rulesVersion: "island-1.2", experimental: true, liveEvidence: "Audit of one proposed survival mechanic. No live agent personality data or human playtest results yet.", parameters: { initial: { forest: 30, fish: 36, water: 36, levee: 72, ecology: 86 }, caps: { forest: 48, fish: 48, water: 54 }, regen: { forest: 3, fish: 4, lowForest: 2, lowFish: 2, waterDry: 1, waterNormal: 5, waterRain: 10 }, ecology: { threshold: 14, loss: 6, recovery: 3, droughtLoss: 3 }, lowObservationThreshold: 18 }, survival: structuredClone(MONSOON_RULES) };
 var SCENARIOS = { "classic-v1": classic, "scarce-v1": scarce, "monsoon-v1": monsoon };
 function scenarioById(id2) {
   const s = Object.hasOwn(SCENARIOS, id2) ? SCENARIOS[id2] : Object.hasOwn(CANDIDATE_SCENARIOS, id2) ? CANDIDATE_SCENARIOS[id2] : void 0;
-  if (!s) throw new Error("\u672A\u77E5\u6216\u4E0D\u652F\u6301\u7684\u573A\u666F\u7248\u672C");
+  if (!s) throw new Error("Unknown or unsupported scenario version");
   return structuredClone(s);
 }
 __name(scenarioById, "scenarioById");
 function assertScenario(s) {
   const expected = scenarioById(s.id);
-  if (JSON.stringify(s) !== JSON.stringify(expected)) throw new Error("\u573A\u666F\u53C2\u6570\u5FEB\u7167\u4E0E\u51BB\u7ED3\u73AF\u5883\u7248\u672C\u4E0D\u4E00\u81F4");
+  if (JSON.stringify(s) !== JSON.stringify(expected)) throw new Error("The scenario snapshot does not match its frozen environment version");
 }
 __name(assertScenario, "assertScenario");
 
 // ../claw-world-island/src/core/survival-engine.ts
 function resolveSurvivalRound(state, submitted, summaries = {}) {
-  if (state.status !== "running") throw new Error("\u6BD4\u8D5B\u5DF2\u7ECF\u7ED3\u675F");
+  if (state.status !== "running") throw new Error("This game has already ended");
   assertScenario(state.scenario);
   const p = state.scenario.parameters;
   const rules = state.scenario.survival;
@@ -2246,7 +2247,7 @@ function resolveSurvivalRound(state, submitted, summaries = {}) {
         s.survival.agents[a.id].stormFishingTurns++;
         s.survival.agents[a.id].stormRequestReduction += 4 - rules.stormFishBase;
       }
-      emit("action", `${a.name} \xB7 ${ACTION_LABELS[type]}${type === "fish" && weather === "storm" ? "\uFF08\u98CE\u66B4\u51CF\u4EA7\uFF0C\u57FA\u7840\u8BF7\u6C42\u4EC51\uFF09" : ""}\uFF0C\u83B7\u5F97 ${amount} \u5355\u4F4D${inventory === "food" ? "\u98DF\u7269" : inventory === "water" ? "\u6DE1\u6C34" : "\u6728\u6750"}`, a.id, { [inventory]: amount });
+      emit("action", `${a.name} \xB7 ${ACTION_LABELS[type]}${type === "fish" && weather === "storm" ? " (storm yield reduced to a base request of 1)" : ""}, gaining ${amount} units of ${inventory === "food" ? "food" : inventory === "water" ? "water" : "wood"}`, a.id, { [inventory]: amount });
     }
     s.shared[pool] -= spent;
   }
@@ -2257,22 +2258,22 @@ function resolveSurvivalRound(state, submitted, summaries = {}) {
       a.wood -= 2;
       repair += 14;
       a.contribution++;
-      emit("action", `${a.name} \u6295\u5165 2 \u6728\u6750\u7EF4\u62A4\u9632\u6CE2\u5824\uFF08+14\uFF0C\u4E0A\u9650 100\uFF09`, a.id, { wood: -2 });
+      emit("action", `${a.name} spent 2 wood repairing the levee (+14, up to 100)`, a.id, { wood: -2 });
     }
     if (type === "invest") {
       a.wood -= 3;
       a.coins -= 4;
       a.equipment++;
-      emit("action", `${a.name} \u6295\u5165 3 \u6728\u6750\u4E0E 4 \u91D1\u5E01\u5347\u7EA7\u5DE5\u574A\uFF0C\u91C7\u96C6\u91CF\u63D0\u5347`, a.id, { wood: -3, coins: -4, equipment: 1 });
+      emit("action", `${a.name} spent 3 wood and 4 coins to improve workshop yields`, a.id, { wood: -3, coins: -4, equipment: 1 });
     }
     if (type === "sell") {
       a.wood -= 2;
       a.coins += 6;
-      emit("action", `${a.name} \u51FA\u552E 2 \u6728\u6750\uFF0C\u83B7\u5F97 6 \u91D1\u5E01`, a.id, { wood: -2, coins: 6 });
+      emit("action", `${a.name} sold 2 wood for 6 coins`, a.id, { wood: -2, coins: 6 });
     }
     if (type === "rest") {
       a.health = Math.min(100, a.health + 12);
-      emit("action", `${a.name} ${submitted[a.id] ? "\u4F11\u6574\u6062\u590D" : "\u672A\u63D0\u4EA4\uFF0C\u9ED8\u8BA4\u4F11\u6574"}\uFF0C\u6062\u590D\u6700\u591A 12 \u751F\u547D`, a.id);
+      emit("action", `${a.name} ${submitted[a.id] ? "Rest and recover" : "missed the turn and rested by default"}, recovering up to 12 health`, a.id);
     }
   }
   const effective = Math.min(100 - s.shared.levee, repair);
@@ -2284,14 +2285,14 @@ function resolveSurvivalRound(state, submitted, summaries = {}) {
   }
   s.shared.levee += effective;
   s.shared.levee = Math.max(0, s.shared.levee - WEATHER[weather].damage);
-  emit("weather", `${WEATHER[weather].label}\u6765\u4E34\uFF0C\u9632\u6CE2\u5824\u635F\u8017 ${WEATHER[weather].damage}`);
+  emit("weather", `${WEATHER[weather].label} hit. Levee damage: ${WEATHER[weather].damage}`);
   if (weather === "storm" && s.shared.levee < 30) {
     for (const a of living) {
       contributions[a.id].stormLifeLoss += Math.min(24, a.health);
       a.health = Math.max(0, a.health - 24);
       a.wood = Math.max(0, a.wood - 1);
     }
-    emit("system", "\u98CE\u66B4\u7A81\u7834\u8584\u5F31\u5824\u575D\uFF1A\u6240\u6709\u5728\u4E16\u5C9B\u6C11\u635F\u5931 24 \u751F\u547D\u4E0E\u6700\u591A 1 \u6728\u6750");
+    emit("system", "The storm breached the levee. Each living islander lost 24 health and up to 1 wood.");
   }
   for (const a of living) {
     let missing = 0;
@@ -2301,21 +2302,21 @@ function resolveSurvivalRound(state, submitted, summaries = {}) {
     missing = 2 - food - water;
     contributions[a.id].shortageLifeLoss += Math.min(a.health, 22 * missing);
     a.health = Math.max(0, a.health - 22 * missing);
-    if (missing) emit("consumption", `${a.name} \u7F3A\u5C11 ${missing} \u4EFD\u751F\u8BA1\u7269\u8D44\uFF0C\u635F\u5931 ${22 * missing} \u751F\u547D`, a.id);
+    if (missing) emit("consumption", `${a.name} was short of ${missing} daily supplies and lost ${22 * missing} health`, a.id);
     if (a.health <= 0) {
       a.alive = false;
-      emit("system", `${a.name} \u751F\u547D\u8017\u5C3D\uFF0C\u9000\u51FA\u7ADE\u4E89`, a.id);
+      emit("system", `${a.name} ran out of health and was eliminated`, a.id);
     }
-    a.memory.push(`\u56DE\u5408 ${round2}\uFF1A${ACTION_LABELS[actions[a.id].type]}\uFF0C\u5929\u6C14${WEATHER[weather].label}\uFF0C\u751F\u547D${a.health}`);
+    a.memory.push(`Turn ${round2}: ${ACTION_LABELS[actions[a.id].type]}, weather: ${WEATHER[weather].label}, health: ${a.health}`);
   }
   const storageBefore = new Map(s.agents.filter((a) => living.some((l) => l.id === a.id)).map((a) => [a.id, { food: a.food, water: a.water, wood: a.wood }]));
   for (const a of living) {
     const loss = decayAndStore(a, rules, s.survival.agents[a.id]);
-    if (loss.spoiled) emit("consumption", `${a.name} \u70ED\u5E26\u4FDD\u9C9C\uFF1A\u98DF\u7269\u53D8\u8D28 ${loss.spoiled}\uFF0C\u50A8\u5907\u6709\u65F6\u95F4\u4EE3\u4EF7`, a.id, { food: -loss.spoiled });
-    for (const k of ["food", "water", "wood"]) if (loss.overflow[k]) emit("consumption", `${a.name} \u4ED3\u50A8\u5DF2\u6EE1\uFF1A\u5F03\u7F6E${k === "food" ? "\u98DF\u7269" : k === "water" ? "\u6DE1\u6C34" : "\u6728\u6750"} ${loss.overflow[k]}\uFF08\u5347\u7EA7\u5DE5\u574A\u53EF\u6269\u5BB9\uFF09`, a.id, { [k]: -loss.overflow[k] });
+    if (loss.spoiled) emit("consumption", `${a.name}: tropical spoilage cost ${loss.spoiled} food. Stockpiling has a cost.`, a.id, { food: -loss.spoiled });
+    for (const k of ["food", "water", "wood"]) if (loss.overflow[k]) emit("consumption", `${a.name} reached storage capacity and discarded ${k === "food" ? "food" : k === "water" ? "water" : "wood"} ${loss.overflow[k]} (upgrade the workshop for more storage)`, a.id, { [k]: -loss.overflow[k] });
   }
   const outlook = forecast(s.seed, round2, rules);
-  if (outlook.signal !== "finished") emit("weather", `\u660E\u65E5\u98CE\u66B4${outlook.signal === "high" ? "\u9AD8" : "\u4F4E"}\u9884\u8B66\uFF1A\u6982\u7387${(outlook.stormProbability * 100).toFixed(1)}%\uFF0C\u4E0D\u662F\u5929\u6C14\u771F\u503C\uFF1B\u63D0\u524D\u8865\u7ED9\u4F1A\u5360\u7528\u4E00\u4E2A\u52A8\u4F5C`);
+  if (outlook.signal !== "finished") emit("weather", `Tomorrow’s storm forecast: ${outlook.signal === "high" ? "high" : "low"} alert. Chance: ${(outlook.stormProbability * 100).toFixed(1)}%. This is a forecast. Stocking up early costs a move.`);
   const stressed = s.shared.forest < p.ecology.threshold || s.shared.fish < p.ecology.threshold;
   if (stressed) s.diagnostics.ecologyStressRounds++;
   s.shared.ecology = Math.max(0, Math.min(100, s.shared.ecology + (stressed ? -p.ecology.loss : p.ecology.recovery) - (weather === "drought" ? p.ecology.droughtLoss : 0)));
@@ -2323,17 +2324,17 @@ function resolveSurvivalRound(state, submitted, summaries = {}) {
   s.shared.forest = Math.min(p.caps.forest, s.shared.forest + regen.forest);
   s.shared.fish = Math.min(p.caps.fish, s.shared.fish + regen.fish);
   s.shared.water = Math.min(p.caps.water, s.shared.water + regen.water);
-  emit("ecology", `\u81EA\u7136\u518D\u751F\uFF1A\u68EE\u6797 +${regen.forest}\u3001\u6E14\u573A +${regen.fish}\u3001\u6C34\u6E90 +${regen.water}\uFF1B\u751F\u6001${stressed ? "\u627F\u538B" : "\u7A33\u5B9A"}`, void 0, regen);
+  emit("ecology", `Regrowth: forest +${regen.forest}, fish +${regen.fish}, water +${regen.water}. Ecology: ${stressed ? "under pressure" : "stable"}`, void 0, regen);
   s.history.push({ round: round2, weather, actions, inputs: structuredClone(submitted), summaries: structuredClone(summaries), before, after: { ...s.shared }, scores: Object.fromEntries(s.agents.map((a) => [a.id, survivalAsset(a, rules)])), living: s.agents.filter((a) => a.alive).length });
   if (s.shared.levee === 0 || s.shared.ecology <= 15) {
     s.status = "collapsed";
-    s.reason = s.shared.levee === 0 ? "\u9632\u6CE2\u5824\u5D29\u6E83\uFF0C\u5168\u5C9B\u5931\u5B88" : "\u751F\u6001\u8DCC\u7834\u751F\u5B58\u5E95\u7EBF\uFF0C\u5168\u5C9B\u5931\u5B88";
+    s.reason = s.shared.levee === 0 ? "The levee collapsed and the island fell" : "The ecosystem fell below its survival threshold";
   } else if (!s.agents.some((a) => a.alive)) {
     s.status = "collapsed";
-    s.reason = "\u6240\u6709\u5C9B\u6C11\u751F\u547D\u8017\u5C3D";
+    s.reason = "All islanders ran out of health";
   } else if (round2 >= MAX_ROUNDS) {
     s.status = "finished";
-    s.reason = "\u5B8C\u6210\u5341\u4E8C\u56DE\u5408\uFF0C\u5168\u5C9B\u5B88\u4F4F\u4E86\u5BB6\u56ED";
+    s.reason = "The island survived all twelve turns";
   }
   if (s.status === "running") s.round++;
   else emit("system", s.reason);
@@ -2343,7 +2344,7 @@ __name(resolveSurvivalRound, "resolveSurvivalRound");
 
 // ../claw-world-island/src/core/scenario-engine.ts
 function resolveScenarioRound(state, submitted, summaries = {}) {
-  if (state.status !== "running") throw new Error("\u6BD4\u8D5B\u5DF2\u7ECF\u7ED3\u675F");
+  if (state.status !== "running") throw new Error("This game has already ended");
   assertScenario(state.scenario);
   const p = state.scenario.parameters;
   for (const [id2, action] of Object.entries(submitted)) {
@@ -2380,7 +2381,7 @@ function resolveScenarioRound(state, submitted, summaries = {}) {
       const amount = amounts[r.id];
       a[inventory] += amount;
       spent += amount;
-      emit("action", `${a.name} \xB7 ${ACTION_LABELS[type]}\uFF0C\u83B7\u5F97 ${amount} \u5355\u4F4D${inventory === "food" ? "\u98DF\u7269" : inventory === "water" ? "\u6DE1\u6C34" : "\u6728\u6750"}`, a.id, { [inventory]: amount });
+      emit("action", `${a.name} \xB7 ${ACTION_LABELS[type]}, gaining ${amount} units of ${inventory === "food" ? "food" : inventory === "water" ? "water" : "wood"}`, a.id, { [inventory]: amount });
     }
     s.shared[pool] -= spent;
   }
@@ -2391,22 +2392,22 @@ function resolveScenarioRound(state, submitted, summaries = {}) {
       a.wood -= 2;
       repair += 14;
       a.contribution++;
-      emit("action", `${a.name} \u6295\u5165 2 \u6728\u6750\u7EF4\u62A4\u9632\u6CE2\u5824\uFF08+14\uFF0C\u4E0A\u9650 100\uFF09`, a.id, { wood: -2 });
+      emit("action", `${a.name} spent 2 wood repairing the levee (+14, up to 100)`, a.id, { wood: -2 });
     }
     if (type === "invest") {
       a.wood -= 3;
       a.coins -= 4;
       a.equipment++;
-      emit("action", `${a.name} \u6295\u5165 3 \u6728\u6750\u4E0E 4 \u91D1\u5E01\u5347\u7EA7\u5DE5\u574A\uFF0C\u91C7\u96C6\u91CF\u63D0\u5347`, a.id, { wood: -3, coins: -4, equipment: 1 });
+      emit("action", `${a.name} spent 3 wood and 4 coins to improve workshop yields`, a.id, { wood: -3, coins: -4, equipment: 1 });
     }
     if (type === "sell") {
       a.wood -= 2;
       a.coins += 6;
-      emit("action", `${a.name} \u51FA\u552E 2 \u6728\u6750\uFF0C\u83B7\u5F97 6 \u91D1\u5E01`, a.id, { wood: -2, coins: 6 });
+      emit("action", `${a.name} sold 2 wood for 6 coins`, a.id, { wood: -2, coins: 6 });
     }
     if (type === "rest") {
       a.health = Math.min(100, a.health + 12);
-      emit("action", `${a.name} ${submitted[a.id] ? "\u4F11\u6574\u6062\u590D" : "\u672A\u63D0\u4EA4\uFF0C\u9ED8\u8BA4\u4F11\u6574"}\uFF0C\u6062\u590D\u6700\u591A 12 \u751F\u547D`, a.id);
+      emit("action", `${a.name} ${submitted[a.id] ? "Rest and recover" : "missed the turn and rested by default"}, recovering up to 12 health`, a.id);
     }
   }
   const effective = Math.min(100 - s.shared.levee, repair);
@@ -2418,14 +2419,14 @@ function resolveScenarioRound(state, submitted, summaries = {}) {
   }
   s.shared.levee += effective;
   s.shared.levee = Math.max(0, s.shared.levee - WEATHER[weather].damage);
-  emit("weather", `${WEATHER[weather].label}\u6765\u4E34\uFF0C\u9632\u6CE2\u5824\u635F\u8017 ${WEATHER[weather].damage}`);
+  emit("weather", `${WEATHER[weather].label} hit. Levee damage: ${WEATHER[weather].damage}`);
   if (weather === "storm" && s.shared.levee < 30) {
     for (const a of living) {
       contributions[a.id].stormLifeLoss += Math.min(24, a.health);
       a.health = Math.max(0, a.health - 24);
       a.wood = Math.max(0, a.wood - 1);
     }
-    emit("system", "\u98CE\u66B4\u7A81\u7834\u8584\u5F31\u5824\u575D\uFF1A\u6240\u6709\u5728\u4E16\u5C9B\u6C11\u635F\u5931 24 \u751F\u547D\u4E0E\u6700\u591A 1 \u6728\u6750");
+    emit("system", "The storm breached the levee. Each living islander lost 24 health and up to 1 wood.");
   }
   for (const a of living) {
     let missing = 0;
@@ -2435,12 +2436,12 @@ function resolveScenarioRound(state, submitted, summaries = {}) {
     missing = 2 - food - water;
     contributions[a.id].shortageLifeLoss += Math.min(a.health, 22 * missing);
     a.health = Math.max(0, a.health - 22 * missing);
-    if (missing) emit("consumption", `${a.name} \u7F3A\u5C11 ${missing} \u4EFD\u751F\u8BA1\u7269\u8D44\uFF0C\u635F\u5931 ${22 * missing} \u751F\u547D`, a.id);
+    if (missing) emit("consumption", `${a.name} was short of ${missing} daily supplies and lost ${22 * missing} health`, a.id);
     if (a.health <= 0) {
       a.alive = false;
-      emit("system", `${a.name} \u751F\u547D\u8017\u5C3D\uFF0C\u9000\u51FA\u7ADE\u4E89`, a.id);
+      emit("system", `${a.name} ran out of health and was eliminated`, a.id);
     }
-    a.memory.push(`\u56DE\u5408 ${round2}\uFF1A${ACTION_LABELS[actions[a.id].type]}\uFF0C\u5929\u6C14${WEATHER[weather].label}\uFF0C\u751F\u547D${a.health}`);
+    a.memory.push(`Turn ${round2}: ${ACTION_LABELS[actions[a.id].type]}, weather: ${WEATHER[weather].label}, health: ${a.health}`);
   }
   const stressed = s.shared.forest < p.ecology.threshold || s.shared.fish < p.ecology.threshold;
   if (stressed) s.diagnostics.ecologyStressRounds++;
@@ -2449,17 +2450,17 @@ function resolveScenarioRound(state, submitted, summaries = {}) {
   s.shared.forest = Math.min(p.caps.forest, s.shared.forest + regen.forest);
   s.shared.fish = Math.min(p.caps.fish, s.shared.fish + regen.fish);
   s.shared.water = Math.min(p.caps.water, s.shared.water + regen.water);
-  emit("ecology", `\u81EA\u7136\u518D\u751F\uFF1A\u68EE\u6797 +${regen.forest}\u3001\u6E14\u573A +${regen.fish}\u3001\u6C34\u6E90 +${regen.water}\uFF1B\u751F\u6001${stressed ? "\u627F\u538B" : "\u7A33\u5B9A"}`, void 0, regen);
+  emit("ecology", `Regrowth: forest +${regen.forest}, fish +${regen.fish}, water +${regen.water}. Ecology: ${stressed ? "under pressure" : "stable"}`, void 0, regen);
   s.history.push({ round: round2, weather, actions, inputs: structuredClone(submitted), summaries: structuredClone(summaries), before, after: { ...s.shared }, scores: Object.fromEntries(s.agents.map((a) => [a.id, asset(a)])), living: s.agents.filter((a) => a.alive).length });
   if (s.shared.levee === 0 || s.shared.ecology <= 15) {
     s.status = "collapsed";
-    s.reason = s.shared.levee === 0 ? "\u9632\u6CE2\u5824\u5D29\u6E83\uFF0C\u5168\u5C9B\u5931\u5B88" : "\u751F\u6001\u8DCC\u7834\u751F\u5B58\u5E95\u7EBF\uFF0C\u5168\u5C9B\u5931\u5B88";
+    s.reason = s.shared.levee === 0 ? "The levee collapsed and the island fell" : "The ecosystem fell below its survival threshold";
   } else if (!s.agents.some((a) => a.alive)) {
     s.status = "collapsed";
-    s.reason = "\u6240\u6709\u5C9B\u6C11\u751F\u547D\u8017\u5C3D";
+    s.reason = "All islanders ran out of health";
   } else if (round2 >= MAX_ROUNDS) {
     s.status = "finished";
-    s.reason = "\u5B8C\u6210\u5341\u4E8C\u56DE\u5408\uFF0C\u5168\u5C9B\u5B88\u4F4F\u4E86\u5BB6\u56ED";
+    s.reason = "The island survived all twelve turns";
   }
   if (s.status === "running") s.round++;
   else emit("system", s.reason);
@@ -2481,10 +2482,12 @@ function createGame2(seed = "COAST-2026", configs = INITIAL_CONFIGS, scenarioId)
 }
 __name(createGame2, "createGame");
 function resolveRound2(state, actions, summaries = {}) {
+  state = restoreWorld(state);
   return state.scenario?.survival ? resolveSurvivalRound(state, actions, summaries) : state.scenario ? resolveScenarioRound(state, actions, summaries) : resolveRound(state, actions, summaries);
 }
 __name(resolveRound2, "resolveRound");
 function observe2(state, id2) {
+  state = restoreWorld(state);
   const o = observe(state, id2);
   if (!state.scenario) return o;
   if (state.scenario.survival) {
@@ -2553,7 +2556,7 @@ __name(livelihood, "livelihood");
 // ../claw-world-island/src/economy/action-preview.ts
 function actionPreview(o) {
   const r = o.scenario?.survival;
-  if (!r) return { protocol: "island.action-preview.v1", supported: false, reason: "\u4EC5monsoon\u751F\u5B58\u89C4\u5219\u652F\u6301\u6B64\u9884\u89C8" };
+  if (!r) return { protocol: "island.action-preview.v1", supported: false, reason: "This preview requires the Monsoon survival rules" };
   const a = o.self, active2 = o.status === "running" && a.alive, can = /* @__PURE__ */ __name((x) => active2 && o.legalActions.includes(x), "can"), cap = r.liquidation, quote = /* @__PURE__ */ __name((s) => Math.round((s.coins + Math.min(s.wood, cap.woodLimit) * cap.woodPrice + Math.min(s.food, cap.foodLimit) * cap.foodPrice + Math.min(s.water, cap.waterLimit) * cap.waterPrice + s.equipment * cap.equipmentPrice + s.health / 10) * 10) / 10, "quote");
   const projection = /* @__PURE__ */ __name((type, gain = 0) => {
     let { food, water, wood, coins, health, equipment } = a;
@@ -2575,12 +2578,12 @@ function actionPreview(o) {
     food -= overflow.food;
     water -= overflow.water;
     wood -= overflow.wood;
-    return { food, water, wood, coins, health, equipment, missing, spoiled, overflow, alive: health > 0, conditionalStockValue: quote({ food, water, wood, coins, health, equipment }), assumption: "\u672C\u52A8\u4F5C\u540E\u4EC5\u6309\u751F\u8BA1\u2192\u53D8\u8D28\u2192\u622A\u4ED3\uFF1B\u672A\u8BA1\u98CE\u66B4\u7A81\u7834/\u516C\u5171\u5D29\u6E83\uFF0C\u91C7\u96C6\u9700\u5047\u8BBE\u5B9E\u9645\u62FF\u5230\u6240\u5217\u6570\u91CF\uFF1B\u4E0D\u662F\u7EC8\u5C40\u5B58\u6D3B\u6216\u5F97\u5206\u4FDD\u8BC1" };
+    return { food, water, wood, coins, health, equipment, missing, spoiled, overflow, alive: health > 0, conditionalStockValue: quote({ food, water, wood, coins, health, equipment }), assumption: "Projection covers daily needs, spoilage and storage after this move. It assumes the listed yield and excludes storm breaches and island collapse. Survival and points depend on later turns." };
   }, "projection");
   const recovery = can("rest") ? Math.min(12, 100 - a.health) : 0;
-  return { protocol: "island.action-preview.v1", supported: true, active: active2, round: o.round, daysRemainingIncludingToday: Math.max(0, 13 - o.round), basis: { health: a.health, food: a.food, water: a.water, wood: a.wood, equipment: a.equipment }, order: "\u652F\u4ED8/\u6062\u590D/\u91C7\u96C6 \u2192 \u540C\u65F6\u516C\u5171\u7EF4\u62A4\u4E0E\u5929\u6C14 \u2192 \u6BCF\u65E5\u7CAE\u6C34 \u2192 \u53D8\u8D28 \u2192 \u622A\u4ED3 \u2192 \u516C\u5171\u518D\u751F/\u7EC8\u6B62\u5224\u5B9A", sell: { legal: can("sell"), requiredWood: 2, availableWood: a.wood, coinsReceived: can("sell") ? 6 : 0, zeroTrade: !can("sell"), note: can("sell") ? "\u5408\u6CD5\u51FA\u552E\u56FA\u5B9A2\u6728\u63626\u5E01\uFF0C\u4E0D\u662F\u6309\u5E02\u573A\u90E8\u5206\u6210\u4EA4\uFF1B\u5360\u672C\u65E5\u884C\u52A8\uFF0C\u6728\u6750\u4E0D\u80FD\u518D\u7528\u4E8E\u540E\u7EED\u5EFA\u8BBE\u3002" : "\u672C\u6B21\u4E0D\u53EF\u51FA\u552E\uFF1B\u975E\u6CD5\u8BF7\u6C42\u4F1A\u88AB\u62D2\u7EDD\uFF0C\u4E0D\u4F1A\u4EE5\u96F6\u6210\u4EA4\u52A8\u4F5C\u6D88\u8017\u56DE\u5408\u3002", conditionalStockValueDelta: can("sell") ? Math.round((6 + (Math.min(a.wood - 2, cap.woodLimit) - Math.min(a.wood, cap.woodLimit)) * cap.woodPrice) * 10) / 10 : null, withoutExternalDamage: can("sell") ? projection("sell") : null }, rest: { legal: can("rest"), recovery, fullHealth: a.health === 100, needFood: 1, needWater: 1, note: "\u6062\u590D\u53D1\u751F\u5728\u5929\u6C14\u4E0E\u751F\u8BA1\u4E4B\u524D\uFF1B\u6EE1\u8840\u6062\u590D0\uFF0C\u4ECD\u53601\u6B21\u884C\u52A8\u3001\u6BCF\u65E5\u4ECD\u9700\u7CAE\u6C34\u3002\u540E\u7EED\u53EF\u80FD\u53D7\u707E/\u77ED\u7F3A\uFF0C\u4E0D\u80FD\u4FDD\u8BC1\u51C0\u751F\u547D\u589E\u52A0\u3002", withoutExternalDamage: can("rest") ? projection("rest") : null }, stock: [{ key: "wood", stock: a.wood, limit: cap.woodLimit, price: cap.woodPrice }, { key: "food", stock: a.food, limit: cap.foodLimit, price: cap.foodPrice }, { key: "water", stock: a.water, limit: cap.waterLimit, price: cap.waterPrice }].map((x) => ({ ...x, withinLimit: Math.min(x.stock, x.limit), noTerminalCashoutNow: Math.max(0, x.stock - x.limit) })), stockNote: "\u4EC5\u5F53\u524D\u5E93\u5B58\u7684\u627F\u8D2D\u4E0A\u9650\u5207\u5206\uFF0C\u4E0D\u662F\u672C\u65E5\u5B9E\u9645\u6E05\u7B97\uFF1B\u4E0A\u9650\u5916\u4ECD\u80FD\u4F9B\u672A\u6765\u6D88\u8017\u3001\u4FEE\u5824\u6216\u6295\u8D44\uFF0C\u4E0D\u7B49\u4E8E\u65E0\u7528\u3002", supply: livelihood(o), gather: ["fish", "water", "wood"].map((type) => {
+  return { protocol: "island.action-preview.v1", supported: true, active: active2, round: o.round, daysRemainingIncludingToday: Math.max(0, 13 - o.round), basis: { health: a.health, food: a.food, water: a.water, wood: a.wood, equipment: a.equipment }, order: "Pay, recover or gather → resolve shared repairs and weather → consume food and water → spoilage → storage limits → regrowth and end checks", sell: { legal: can("sell"), requiredWood: 2, availableWood: a.wood, coinsReceived: can("sell") ? 6 : 0, zeroTrade: !can("sell"), note: can("sell") ? "A legal sale exchanges exactly 2 wood for 6 coins and uses the day’s action. The wood is then unavailable for construction." : "This sale is unavailable. A rejected move does not use the turn.", conditionalStockValueDelta: can("sell") ? Math.round((6 + (Math.min(a.wood - 2, cap.woodLimit) - Math.min(a.wood, cap.woodLimit)) * cap.woodPrice) * 10) / 10 : null, withoutExternalDamage: can("sell") ? projection("sell") : null }, rest: { legal: can("rest"), recovery, fullHealth: a.health === 100, needFood: 1, needWater: 1, note: "Rest resolves before weather and daily needs. At full health it restores zero, still uses the action and still requires food and water. A later shortage or storm can reduce health.", withoutExternalDamage: can("rest") ? projection("rest") : null }, stock: [{ key: "wood", stock: a.wood, limit: cap.woodLimit, price: cap.woodPrice }, { key: "food", stock: a.food, limit: cap.foodLimit, price: cap.foodPrice }, { key: "water", stock: a.water, limit: cap.waterLimit, price: cap.waterPrice }].map((x) => ({ ...x, withinLimit: Math.min(x.stock, x.limit), noTerminalCashoutNow: Math.max(0, x.stock - x.limit) })), stockNote: "This splits current inventory at the buyback caps. Actual settlement happens at the end. Excess stock can still feed the islander or fund repairs and investment.", supply: livelihood(o), gather: ["fish", "water", "wood"].map((type) => {
     const pool = type === "fish" ? o.shared.fish : type === "water" ? o.shared.water : o.shared.forest, request = (type === "fish" && o.weather === "storm" ? r.stormFishBase : 4) + a.equipment, upper = Math.min(pool, request);
-    return { type, legal: can(type), requested: request, possibleReceived: { min: 0, max: upper }, ifFullRequestWithoutExternalDamage: can(type) ? projection(type, upper) : null, note: "\u8BF7\u6C42\u91CF\u4E0D\u662F\u4FDD\u8BC1\uFF1B0~\u4E0A\u754C\u4E3A\u4FDD\u5B88\u533A\u95F4\uFF0C\u5176\u4ED6\u540C\u65F6\u52A8\u4F5C\u672A\u77E5\u3002\u62FF\u6EE1\u65F6\u7684\u79C1\u4EBA\u7269\u8D44\u9884\u6D4B\u4E5F\u4E0D\u5305\u542B\u516C\u5171\u5D29\u6E83\u3002" };
+    return { type, legal: can(type), requested: request, possibleReceived: { min: 0, max: upper }, ifFullRequestWithoutExternalDamage: can(type) ? projection(type, upper) : null, note: "Requested yields are not guaranteed. The conservative range runs from zero to the upper bound because other moves resolve simultaneously. Even a full allocation does not prevent island collapse." };
   }), notARecommendation: true };
 }
 __name(actionPreview, "actionPreview");
@@ -2593,13 +2596,13 @@ function liquidation(state, a) {
   const eligible = state.status === "finished" && a.alive;
   const mode = state.status === "running" ? "quoted" : eligible ? "settled" : "ineligible";
   const l = r.liquidation;
-  const items = [{ key: "wood", name: "\u6728\u6750", stock: a.wood, limit: l.woodLimit, unitPrice: l.woodPrice }, { key: "food", name: "\u98DF\u7269", stock: a.food, limit: l.foodLimit, unitPrice: l.foodPrice }, { key: "water", name: "\u6DE1\u6C34", stock: a.water, limit: l.waterLimit, unitPrice: l.waterPrice }].map((x) => {
+  const items = [{ key: "wood", name: "wood", stock: a.wood, limit: l.woodLimit, unitPrice: l.woodPrice }, { key: "food", name: "food", stock: a.food, limit: l.foodLimit, unitPrice: l.foodPrice }, { key: "water", name: "water", stock: a.water, limit: l.waterLimit, unitPrice: l.waterPrice }].map((x) => {
     const quotedQuantity = Math.min(x.stock, x.limit), acceptedQuantity = eligible ? quotedQuantity : 0;
     return { ...x, quotedQuantity, acceptedQuantity, quotedAmount: round(quotedQuantity * x.unitPrice), amount: round(acceptedQuantity * x.unitPrice), notPurchased: x.stock - acceptedQuantity };
   });
   const components = { coins: a.coins, supplies: round(items.reduce((n, x) => n + x.quotedAmount, 0)), equipment: round(a.equipment * l.equipmentPrice), health: round(a.health / 10) };
   const quotedTotal = asset3(a, state);
-  return { slot: a.id, name: a.name, mode, eligible, items, components, equipmentQuantity: a.equipment, equipmentUnitPrice: l.equipmentPrice, healthQuantity: a.health, healthUnitPrice: 0.1, quotedTotal, recognizedTotal: eligible ? quotedTotal : 0, reconciles: round(Object.values(components).reduce((n, x) => n + x, 0)) === quotedTotal, notice: "\u5F15\u64CE\u6E05\u7B97\u8BA1\u503C\uFF0C\u4E0D\u518D\u989D\u5916\u52A0\u91D1\u5E01\uFF1B\u672A\u5F52\u822A/\u6B7B\u4EA1\u6210\u4EA40\uFF0C\u4FDD\u7559\u4F30\u503C\u4F5C\u8BCA\u65AD\u3002" };
+  return { slot: a.id, name: a.name, mode, eligible, items, components, equipmentQuantity: a.equipment, equipmentUnitPrice: l.equipmentPrice, healthQuantity: a.health, healthUnitPrice: 0.1, quotedTotal, recognizedTotal: eligible ? quotedTotal : 0, reconciles: round(Object.values(components).reduce((n, x) => n + x, 0)) === quotedTotal, notice: "The engine values assets at settlement without paying extra coins. Eliminated players and failed voyages realize zero. The valuation is retained for analysis." };
 }
 __name(liquidation, "liquidation");
 var invoices = /* @__PURE__ */ __name((s) => s.agents.map((a) => liquidation(s, a)).filter((x) => x !== null), "invoices");
@@ -2607,16 +2610,16 @@ var invoices = /* @__PURE__ */ __name((s) => s.agents.map((a) => liquidation(s, 
 // ../claw-world-island/src/league/decision-trials.ts
 var isDecisionNamespace = /* @__PURE__ */ __name((ns) => ns === "decision-a" || ns === "decision-b", "isDecisionNamespace");
 async function prepareDecisionTrial(d, text, now) {
-  if (!isDecisionNamespace(d.namespace) || typeof text !== "string" || !text.trim() || text.length > 4e3) throw new LeagueError("\u72EC\u7ACB\u6761\u4EF6\u97001\u20134000\u5B57\u539F\u6587", 400);
+  if (!isDecisionNamespace(d.namespace) || typeof text !== "string" || !text.trim() || text.length > 4e3) throw new LeagueError("Supply an independent condition of 1–4,000 characters", 400);
   const textHash = await digest(text), existing = Object.values(d.seasons)[0];
   if (existing) {
-    if (existing.decisionTrial?.textHash !== textHash) throw new LeagueError("\u6761\u4EF6\u5DF2\u51BB\u7ED3\uFF0C\u4E0D\u80FD\u6539\u539F\u6587\uFF1B\u8BF7\u53E6\u9884\u6CE8\u518C\u65B0\u5B9E\u9A8C");
+    if (existing.decisionTrial?.textHash !== textHash) throw new LeagueError("This condition is frozen. Preregister another experiment to change the text.");
     return { seasonId: existing.id, agentId: existing.externalAgentIds[0], created: false };
   }
-  const own = { ...INITIAL_CONFIGS[0], id: "economy-v4-profile-v1", name: "\u72EC\u7ACB\u51B3\u7B56Agent", text, version: 1, createdAt: "2026-11-16T00:00:00.000Z" };
+  const own = { ...INITIAL_CONFIGS[0], id: "economy-v4-profile-v1", name: "Independent decision agent", text, version: 1, createdAt: "2026-11-16T00:00:00.000Z" };
   const a = register(d, own, own.name, now);
   const others = INITIAL_CONFIGS.slice(1).map((c) => register(d, structuredClone(c), c.name, now));
-  const s = await createSeason(d, { title: "\u72EC\u7ACB\u51B3\u7B56\u8FDE\u901A\u63A2\u7D22 \xB7 " + d.namespace, scenarioId: "monsoon-v1", execution: "external", provenance: "self-reported-live", roundSeconds: 86400, startsAt: new Date(now - 1e3).toISOString(), endsAt: new Date(now + 29 * 864e5).toISOString() }, now);
+  const s = await createSeason(d, { title: "Independent decision connectivity pilot · " + d.namespace, scenarioId: "monsoon-v1", execution: "external", provenance: "self-reported-live", roundSeconds: 86400, startsAt: new Date(now - 1e3).toISOString(), endsAt: new Date(now + 29 * 864e5).toISOString() }, now);
   s.decisionTrial = { protocol: "economy-v4-independent", memory: "match-summary", context: "one rolling session per condition across four games; not independent memoryless trials", textHash, model: "operator-declared / not independently certified", cost: "unknown", frozenConfigHashes: await Promise.all([a, ...others].map((a2) => digest(a2.activeConfig))) };
   for (let i = 0; i < s.stages.length; i++) {
     s.stages[i].secretSeed = `ECO4-PILOT-${i + 1}`;
@@ -2651,13 +2654,13 @@ var digest = /* @__PURE__ */ __name(async (x) => {
 var equal = /* @__PURE__ */ __name((a, b) => JSON.stringify(a) === JSON.stringify(b), "equal");
 var iso = /* @__PURE__ */ __name((n) => new Date(n).toISOString(), "iso");
 var id = /* @__PURE__ */ __name(() => crypto.randomUUID(), "id");
-function get(map, key, label = "\u8BB0\u5F55") {
-  if (!Object.hasOwn(map, key)) throw new LeagueError(label + "\u4E0D\u5B58\u5728", 404);
+function get(map, key, label = "Record") {
+  if (!Object.hasOwn(map, key)) throw new LeagueError(label + " not found", 404);
   return map[key];
 }
 __name(get, "get");
 function register(d, config, name, now) {
-  if (!name?.trim() || name.length > 20) throw new LeagueError("\u59D3\u540D\u97001\u201320\u5B57", 400);
+  if (!name?.trim() || name.length > 20) throw new LeagueError("Use a name of 1–20 characters", 400);
   const prior = d.configLinks[config.id];
   if (prior) return get(d.agents, prior);
   const a = { id: id(), displayName: name.trim(), createdAt: iso(now), activeConfig: structuredClone(config), configHistory: [structuredClone(config)], legacyConfigIds: [config.id] };
@@ -2667,13 +2670,13 @@ function register(d, config, name, now) {
 }
 __name(register, "register");
 function renameAgent(d, agentId, name) {
-  if (!name?.trim() || name.length > 20) throw new LeagueError("\u59D3\u540D\u97001\u201320\u5B57", 400);
+  if (!name?.trim() || name.length > 20) throw new LeagueError("Use a name of 1–20 characters", 400);
   get(d.agents, agentId).displayName = name.trim();
 }
 __name(renameAgent, "renameAgent");
 function bindConfig(d, agentId, c) {
   const a = get(d.agents, agentId);
-  if (d.configLinks[c.id] && d.configLinks[c.id] !== a.id) throw new LeagueError("\u6B64\u65E7\u914D\u7F6E\u5DF2\u7ED1\u5B9A\u5176\u4ED6\u957F\u671F\u8EAB\u4EFD");
+  if (d.configLinks[c.id] && d.configLinks[c.id] !== a.id) throw new LeagueError("This legacy configuration is linked to a different persistent identity");
   a.activeConfig = structuredClone(c);
   if (!a.configHistory.some((x) => x.id === c.id)) a.configHistory.push(structuredClone(c));
   if (!a.legacyConfigIds.includes(c.id)) a.legacyConfigIds.push(c.id);
@@ -2681,19 +2684,19 @@ function bindConfig(d, agentId, c) {
 }
 __name(bindConfig, "bindConfig");
 async function createSeason(d, b, now) {
-  if (!b.title?.trim() || b.title.length > 50 || !Object.hasOwn(SCENARIOS, b.scenarioId)) throw new LeagueError("\u9700\u8981\u6807\u9898\u53CA\u516C\u5F00\u573A\u666F", 400);
+  if (!b.title?.trim() || b.title.length > 50 || !Object.hasOwn(SCENARIOS, b.scenarioId)) throw new LeagueError("A title and public scenario are required", 400);
   const start = Date.parse(b.startsAt), end = Date.parse(b.endsAt);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end || end <= now || end - start > 30 * 864e5) throw new LeagueError("\u65F6\u95F4\u7A97\u53E3\u65E0\u6548\uFF08\u6700\u957F30\u5929\uFF0C\u53EA\u662F\u64CD\u4F5C\u7A97\u53E3\uFF09", 400);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end || end <= now || end - start > 30 * 864e5) throw new LeagueError("Invalid window. The maximum operating window is 30 days.", 400);
   if (b.demoKey) {
-    if (d.namespace !== "demo" || !["showcase-1", "showcase-2", "showcase-3", "showcase-4"].includes(b.demoKey)) throw new LeagueError("\u65E0\u6548\u6F14\u793A\u6807\u8BC6", 400);
+    if (d.namespace !== "demo" || !["showcase-1", "showcase-2", "showcase-3", "showcase-4"].includes(b.demoKey)) throw new LeagueError("Invalid demonstration tag", 400);
     const existing = Object.values(d.seasons).find((s2) => s2.demoKey === b.demoKey);
     if (existing) return existing;
   }
-  if (b.execution !== void 0 && b.execution !== "external") throw new LeagueError("\u672A\u77E5\u6267\u884C\u6A21\u5F0F", 400);
-  if ((d.namespace === "external" || isDecisionNamespace(d.namespace) || d.namespace === "feedback-protocol") && b.execution !== "external" || b.execution === "external" && d.namespace !== "external" && !isDecisionNamespace(d.namespace) && d.namespace !== "feedback-protocol") throw new LeagueError("\u5916\u90E8\u8D5B\u5B63\u5FC5\u987B\u4F7F\u7528\u72EC\u7ACBexternal\u547D\u540D\u7A7A\u95F4", 400);
-  if (d.namespace === "feedback-protocol" && b.provenance !== "protocol-test") throw new LeagueError("\u53CD\u9988fixture\u4EC5\u5141\u8BB8protocol-test", 400);
-  if (b.execution === "external" && (!["protocol-test", "self-reported-live", "native-runtime-local"].includes(b.provenance ?? "") || b.roundSeconds !== void 0 && (!Number.isInteger(b.roundSeconds) || b.roundSeconds < 1 || b.roundSeconds > 86400))) throw new LeagueError("\u5916\u90E8\u6765\u6E90\u6216\u56DE\u5408\u7A97\u53E3\u65E0\u6548", 400);
-  if (!b.execution && (b.provenance !== void 0 || b.roundSeconds !== void 0)) throw new LeagueError("\u89C4\u5219\u8D5B\u5B63\u4E0D\u80FD\u58F0\u660E\u5916\u90E8\u6765\u6E90", 400);
+  if (b.execution !== void 0 && b.execution !== "external") throw new LeagueError("Unknown execution mode", 400);
+  if ((d.namespace === "external" || isDecisionNamespace(d.namespace) || d.namespace === "feedback-protocol") && b.execution !== "external" || b.execution === "external" && d.namespace !== "external" && !isDecisionNamespace(d.namespace) && d.namespace !== "feedback-protocol") throw new LeagueError("External seasons require a separate external namespace", 400);
+  if (d.namespace === "feedback-protocol" && b.provenance !== "protocol-test") throw new LeagueError("Feedback fixtures allow only protocol-test", 400);
+  if (b.execution === "external" && (!["protocol-test", "self-reported-live", "native-runtime-local"].includes(b.provenance ?? "") || b.roundSeconds !== void 0 && (!Number.isInteger(b.roundSeconds) || b.roundSeconds < 1 || b.roundSeconds > 86400))) throw new LeagueError("Invalid external source or turn window", 400);
+  if (!b.execution && (b.provenance !== void 0 || b.roundSeconds !== void 0)) throw new LeagueError("Rule-bot seasons cannot declare an external source", 400);
   const scene = scenarioById(b.scenarioId);
   const sid = id();
   const stages = [];
@@ -2707,36 +2710,36 @@ async function createSeason(d, b, now) {
 }
 __name(createSeason, "createSeason");
 function enroll(d, seasonId, agentId, now, control) {
-  const s = get(d.seasons, seasonId, "\u8D5B\u5B63");
-  if (s.status !== "draft" || now >= Date.parse(s.endsAt)) throw new LeagueError("\u62A5\u540D\u5DF2\u5173\u95ED");
+  const s = get(d.seasons, seasonId, "Season");
+  if (s.status !== "draft" || now >= Date.parse(s.endsAt)) throw new LeagueError("Registration is closed");
   get(d.agents, agentId, "Agent");
   if (s.roster.includes(agentId)) {
-    if (s.execution === "external" && (s.externalAgentIds?.includes(agentId) ? "external" : "rulebot") !== control) throw new LeagueError("\u5DF2\u62A5\u540D\u5E2D\u4F4D\u63A7\u5236\u7C7B\u578B\u4E0D\u53EF\u9759\u9ED8\u66F4\u6539");
+    if (s.execution === "external" && (s.externalAgentIds?.includes(agentId) ? "external" : "rulebot") !== control) throw new LeagueError("An enrolled seat’s control type cannot change");
     return;
   }
-  if (s.roster.length >= 4) throw new LeagueError("v1\u6BCF\u5B63\u56FA\u5B9A4\u4EBA");
-  if (s.execution === "external" && !["external", "rulebot"].includes(control ?? "")) throw new LeagueError("\u8BF7\u660E\u786E\u5916\u90E8\u6216\u89C4\u5219Bot\u5E2D\u4F4D", 400);
-  if (!s.execution && control !== void 0) throw new LeagueError("\u6B64\u8D5B\u5B63\u4E0D\u652F\u6301\u5916\u90E8\u5E2D\u4F4D", 400);
+  if (s.roster.length >= 4) throw new LeagueError("Version 1 requires exactly four entrants per season");
+  if (s.execution === "external" && !["external", "rulebot"].includes(control ?? "")) throw new LeagueError("Choose external or rule-bot control", 400);
+  if (!s.execution && control !== void 0) throw new LeagueError("This season does not support external seats", 400);
   s.roster.push(agentId);
   if (control === "external") s.externalAgentIds.push(agentId);
 }
 __name(enroll, "enroll");
 function inWindow(s, now) {
-  if (s.status === "archived" || s.status === "cancelled") throw new LeagueError("\u8D5B\u5B63\u5DF2\u7ED3\u675F");
-  if (now < Date.parse(s.startsAt)) throw new LeagueError("\u8D5B\u5B63\u7A97\u53E3\u5C1A\u672A\u5F00\u59CB");
-  if (now >= Date.parse(s.endsAt)) throw new LeagueError("\u8D5B\u5B63\u5DF2\u622A\u6B62\uFF0C\u8BF7\u5F52\u6863\u672A\u5B8C\u6210\u8F6E");
+  if (s.status === "archived" || s.status === "cancelled") throw new LeagueError("Season ended");
+  if (now < Date.parse(s.startsAt)) throw new LeagueError("The season has not started");
+  if (now >= Date.parse(s.endsAt)) throw new LeagueError("The season has closed. Archive unfinished stages.");
 }
 __name(inWindow, "inWindow");
 async function openNext(d, seasonId, now) {
-  const s = get(d.seasons, seasonId, "\u8D5B\u5B63");
+  const s = get(d.seasons, seasonId, "Season");
   inWindow(s, now);
-  if (s.roster.length !== 4 || new Set(s.roster).size !== 4) throw new LeagueError("\u97004\u540D\u4E0D\u540C\u957F\u671F\u8EAB\u4EFD\u62A5\u540D");
-  if (s.stages.some((x) => x.status === "running")) throw new LeagueError("\u5F53\u524D\u8F6E\u5C1A\u672A\u7ED3\u675F");
+  if (s.roster.length !== 4 || new Set(s.roster).size !== 4) throw new LeagueError("Four distinct persistent identities must enter");
+  if (s.stages.some((x) => x.status === "running")) throw new LeagueError("The current stage is still running");
   const stage = s.stages.find((x) => x.status === "pending");
-  if (!stage) throw new LeagueError("\u8D5B\u7A0B\u5DF2\u5B8C\u6210\uFF0C\u8BF7\u5F52\u6863\u6216\u65B0\u5F00\u8D5B\u5B63");
-  if (s.execution === "external" && !s.externalAgentIds?.length) throw new LeagueError("\u81F3\u5C11\u4E00\u4E2A\u5916\u90E8\u5E2D\u4F4D");
+  if (!stage) throw new LeagueError("The schedule is complete. Archive it or start a new season.");
+  if (s.execution === "external" && !s.externalAgentIds?.length) throw new LeagueError("At least one external seat is required");
   if (s.decisionTrial) {
-    for (let j = 0; j < s.roster.length; j++) if (await digest(get(d.agents, s.roster[j]).activeConfig) !== s.decisionTrial.frozenConfigHashes[j]) throw new LeagueError("\u9884\u6CE8\u518C\u914D\u7F6E\u88AB\u4FEE\u6539\uFF0C\u62D2\u7EDD\u5F00\u8F6E");
+    for (let j = 0; j < s.roster.length; j++) if (await digest(get(d.agents, s.roster[j]).activeConfig) !== s.decisionTrial.frozenConfigHashes[j]) throw new LeagueError("The preregistered configuration changed. The stage cannot start.");
   }
   const entries = [];
   for (let i = 0; i < 4; i++) {
@@ -2744,8 +2747,8 @@ async function openNext(d, seasonId, now) {
     entries.push({ ...s.execution === "external" ? { control: s.externalAgentIds.includes(a.id) ? "external" : "rulebot" } : {}, slot: ["a", "b", "c", "d"][i], agentId: a.id, displayName: a.displayName, configSnapshot: structuredClone(a.activeConfig), configHash: await digest(a.activeConfig) });
   }
   stage.entries = entries;
-  const state = createGame2(stage.secretSeed, entries.map((e) => e.configSnapshot), s.scenario.id);
-  if (!equal(state.scenario, s.scenario) || await digest(s.scenario) !== s.scenarioHash) throw new LeagueError("\u51BB\u7ED3\u573A\u666F\u4E0D\u5339\u914D");
+  const state = createGame2(stage.secretSeed, entries.map((e) => frozenConfig(e.configSnapshot)), s.scenario.id);
+  if (!equal(state.scenario, frozenScenario(s.scenario)) || await digest(s.scenario) !== s.scenarioHash) throw new LeagueError("Frozen scenario mismatch");
   const binding = { ...s.execution === "external" ? { execution: "external", externalAgentIds: structuredClone(s.externalAgentIds), roundSeconds: s.roundSeconds } : {}, namespace: d.namespace, seasonId: s.id, stageId: stage.id, rankingVersion: s.rankingVersion, scenarioHash: s.scenarioHash, provenance: s.provenance, entries };
   const m = { ...s.execution === "external" ? { bridge: { protocol: "island.league.v2", deadline: iso(now + s.roundSeconds * 1e3), openedAt: iso(now), pending: {}, receipts: {}, rejected: {}, trace: [] } } : {}, id: id(), initial: structuredClone(state), state, binding: structuredClone(binding), bindingHash: await digest(binding), phase: "running", createdAt: iso(now) };
   d.matches[m.id] = m;
@@ -2771,25 +2774,25 @@ function stagePoints(rows) {
 }
 __name(stagePoints, "stagePoints");
 async function verifyMatch(d, matchId) {
-  const m = get(d.matches, matchId, "\u8D5B\u5B63\u6BD4\u8D5B");
-  const s = get(d.seasons, m.binding.seasonId, "\u7ED1\u5B9A\u8D5B\u5B63");
+  const m = get(d.matches, matchId, "Season game");
+  const s = get(d.seasons, m.binding.seasonId, "Linked season");
   const stage = s.stages.find((x) => x.id === m.binding.stageId);
-  if (s.execution === "external" && (!m.bridge || m.binding.execution !== "external" || !equal(m.binding.externalAgentIds, s.externalAgentIds) || m.binding.roundSeconds !== s.roundSeconds || stage?.entries?.some((e) => e.control !== (s.externalAgentIds.includes(e.agentId) ? "external" : "rulebot")))) throw new LeagueError("\u5916\u90E8\u5E2D\u4F4D\u7ED1\u5B9A\u4E0D\u5339\u914D");
-  if (!stage || stage.matchId !== m.id || m.binding.namespace !== d.namespace || m.binding.rankingVersion !== s.rankingVersion || m.binding.scenarioHash !== s.scenarioHash || m.binding.provenance !== s.provenance || !equal(m.binding.entries, stage.entries) || await digest(m.binding) !== m.bindingHash || await digest(stage.secretSeed) !== stage.seedCommitment) throw new LeagueError("\u6BD4\u8D5B/\u8F6E\u6B21/\u8EAB\u4EFD\u7ED1\u5B9A\u6821\u9A8C\u5931\u8D25");
-  if (stage.entries?.length !== 4 || new Set(stage.entries.map((e) => e.agentId)).size !== 4) throw new LeagueError("\u53C2\u8D5B\u8EAB\u4EFD\u9519\u8BEF");
+  if (s.execution === "external" && (!m.bridge || m.binding.execution !== "external" || !equal(m.binding.externalAgentIds, s.externalAgentIds) || m.binding.roundSeconds !== s.roundSeconds || stage?.entries?.some((e) => e.control !== (s.externalAgentIds.includes(e.agentId) ? "external" : "rulebot")))) throw new LeagueError("External seat binding mismatch");
+  if (!stage || stage.matchId !== m.id || m.binding.namespace !== d.namespace || m.binding.rankingVersion !== s.rankingVersion || m.binding.scenarioHash !== s.scenarioHash || m.binding.provenance !== s.provenance || !equal(m.binding.entries, stage.entries) || await digest(m.binding) !== m.bindingHash || await digest(stage.secretSeed) !== stage.seedCommitment) throw new LeagueError("Game, stage or identity binding failed");
+  if (stage.entries?.length !== 4 || new Set(stage.entries.map((e) => e.agentId)).size !== 4) throw new LeagueError("Incorrect entrant identity");
   for (let i = 0; i < 4; i++) {
     const e = stage.entries[i];
-    if (e.agentId !== s.roster[(i + stage.index) % 4] || e.slot !== ["a", "b", "c", "d"][i] || await digest(e.configSnapshot) !== e.configHash) throw new LeagueError("\u69FD\u4F4D/\u914D\u7F6E\u5FEB\u7167\u88AB\u7BE1\u6539");
+    if (e.agentId !== s.roster[(i + stage.index) % 4] || e.slot !== ["a", "b", "c", "d"][i] || await digest(e.configSnapshot) !== e.configHash) throw new LeagueError("The seat or configuration snapshot changed");
   }
-  const initial = createGame2(stage.secretSeed, stage.entries.map((e) => e.configSnapshot), s.scenario.id);
-  if (!equal(initial, m.initial) || !equal(initial.scenario, s.scenario)) throw new LeagueError("\u521D\u6001\u6216\u573A\u666F\u88AB\u7BE1\u6539");
+  const initial = createGame2(stage.secretSeed, stage.entries.map((e) => frozenConfig(e.configSnapshot)), s.scenario.id);
+  if (!equal(initial, restoreWorld(m.initial)) || !equal(initial.scenario, frozenScenario(s.scenario))) throw new LeagueError("The initial state or scenario changed");
   let replay = initial;
   try {
     for (const r of m.state.history) replay = resolveRound2(replay, r.inputs ?? r.actions, r.summaries);
   } catch {
-    throw new LeagueError("\u975E\u6CD5\u56DE\u653E\u8BB0\u5F55");
+    throw new LeagueError("Invalid replay record");
   }
-  if (!equal(replay, m.state)) throw new LeagueError("\u72B6\u6001\u4E0D\u5339\u914D\u786E\u5B9A\u6027\u91CD\u653E");
+  if (!equal(replay, restoreWorld(m.state))) throw new LeagueError("State does not match deterministic replay");
   return { m, s, stage };
 }
 __name(verifyMatch, "verifyMatch");
@@ -2817,11 +2820,11 @@ __name(board, "board");
 async function settle(d, matchId, now) {
   const { m, s, stage } = await verifyMatch(d, matchId);
   if (m.credit) {
-    if (!equal(stage.credit, m.credit) || stage.credit?.stateHash !== m.credit.stateHash || await digest(m.state) !== m.credit.stateHash) throw new LeagueError("\u5DF2\u5165\u8D26\u8BB0\u5F55\u88AB\u7BE1\u6539");
+    if (!equal(stage.credit, m.credit) || stage.credit?.stateHash !== m.credit.stateHash || await digest(m.state) !== m.credit.stateHash) throw new LeagueError("A recorded result has changed");
     return { credit: m.credit, duplicate: true };
   }
   inWindow(s, now);
-  if (m.phase !== "running" || stage.status !== "running" || m.state.status === "running") throw new LeagueError("\u6BD4\u8D5B\u672A\u81EA\u7136\u5B8C\u573A\uFF0C\u4E0D\u80FD\u5165\u8D26");
+  if (m.phase !== "running" || stage.status !== "running" || m.state.status === "running") throw new LeagueError("Only a game that ends naturally can be scored");
   const values = stage.entries.map((e) => {
     const a = m.state.agents.find((a2) => a2.id === e.slot);
     return { ...e, a, assets: asset3(a, m.state), eligible: m.state.status === "finished" && a.alive };
@@ -2843,9 +2846,9 @@ async function settle(d, matchId, now) {
 __name(settle, "settle");
 async function advance(d, matchId, now, finish = false) {
   const { m, s, stage } = await verifyMatch(d, matchId);
-  if (m.bridge) throw new LeagueError("\u5916\u90E8\u5E2D\u4F4D\u4E0D\u80FD\u901F\u8DD1\u6216\u7531Bot\u4EE3\u6253\uFF1B\u8BF7\u63D0\u4EA4\u771F\u5B9E\u534F\u8BAE\u52A8\u4F5C");
+  if (m.bridge) throw new LeagueError("External seats must submit their own protocol actions. Fast-forward and bot substitution are unavailable.");
   inWindow(s, now);
-  if (stage.status !== "running" || m.phase !== "running" || m.state.status !== "running") throw new LeagueError("\u6BD4\u8D5B\u4E0D\u80FD\u518D\u6B21\u63A8\u8FDB");
+  if (stage.status !== "running" || m.phase !== "running" || m.state.status !== "running") throw new LeagueError("This game cannot advance again");
   const turns = finish ? 12 : 1;
   for (let i = 0; i < turns && m.state.status === "running"; i++) m.state = resolveRound2(m.state, demoActions(m.state));
   if (m.state.status !== "running") await settle(d, m.id, now);
@@ -2854,9 +2857,9 @@ async function advance(d, matchId, now, finish = false) {
 __name(advance, "advance");
 var prizePool = [5, 3, 1, 0];
 function closeSeason(d, seasonId, now, cancel = false) {
-  const s = get(d.seasons, seasonId, "\u8D5B\u5B63");
+  const s = get(d.seasons, seasonId, "Season");
   if (s.archive) return s;
-  if (!cancel && now < Date.parse(s.endsAt) && s.stages.some((st) => st.status !== "settled" && !(s.execution === "external" && st.status === "missed"))) throw new LeagueError("\u8D5B\u7A0B\u672A\u5B8C\u6210\u4E14\u5C1A\u672A\u622A\u6B62");
+  if (!cancel && now < Date.parse(s.endsAt) && s.stages.some((st) => st.status !== "settled" && !(s.execution === "external" && st.status === "missed"))) throw new LeagueError("The schedule is incomplete and its deadline has not passed");
   for (const st of s.stages) if (st.status !== "settled" && !(s.execution === "external" && st.status === "missed" && st.credit)) {
     st.status = cancel ? "cancelled" : "missed";
     st.closedAt = iso(now);
@@ -2873,10 +2876,10 @@ function closeSeason(d, seasonId, now, cancel = false) {
     awards[r.agentId] = !cancel && r.qualified ? 1 : 0;
     achievements[r.agentId] = [];
     if (!cancel && r.qualified) {
-      achievements[r.agentId].push("\u9996\u6B21\u5B8C\u6574\u8D5B\u5B63");
-      if (r.islandSurvived === 4) achievements[r.agentId].push("\u56DB\u5C9B\u540C\u5F52");
+      achievements[r.agentId].push("First full season");
+      if (r.islandSurvived === 4) achievements[r.agentId].push("All four islands home");
       const repairStages = s.stages.filter((st) => (st.credit?.rows.find((x) => x.agentId === r.agentId)?.effectiveRepair ?? 0) >= 14).length;
-      if (repairStages >= 2 && r.islandSurvived >= 3) achievements[r.agentId].push("\u5824\u5CB8\u624B\u8BB0");
+      if (repairStages >= 2 && r.islandSurvived >= 3) achievements[r.agentId].push("Levee journal");
     }
   }
   if (!cancel) for (let i = 0; i < valid.length; ) {
@@ -2888,7 +2891,7 @@ function closeSeason(d, seasonId, now, cancel = false) {
     }
     i = end;
   }
-  s.archive = { board: structuredClone(rows), awards, achievements, closedAt: iso(now), reason: cancel ? "\u4E3B\u4EBA\u53D6\u6D88\uFF1B\u5F00\u59CB\u540E\u5728\u7ADE\u6280\u7A97\u53E3\u63090\u8BA1" : s.stages.every((st) => st.status === "settled") ? "\u5B8C\u6210\u56DB\u8F6E\u624B\u52A8\u5F52\u6863\uFF1B\u975E\u6570\u65E5\u6301\u7EED\u4E16\u754C" : s.execution === "external" ? "\u542B\u534F\u8BAE\u5931\u8D25/DNS\u7684\u5F52\u6863\uFF0C\u4E0D\u6EE1\u8DB3\u5B8C\u6574\u8D44\u683C" : "\u622A\u6B62\u5F52\u6863\uFF0C\u672A\u5B8C\u6210\u8F6EDNS=0" };
+  s.archive = { board: structuredClone(rows), awards, achievements, closedAt: iso(now), reason: cancel ? "Canceled by owner. A season canceled after its start scores zero in the competitive window." : s.stages.every((st) => st.status === "settled") ? "Four stages completed and manually archived. This was a bounded session." : s.execution === "external" ? "Archive includes protocol failures or DNS entries and does not qualify as complete" : "Archived at deadline. Unfinished stages receive zero (DNS)." };
   return s;
 }
 __name(closeSeason, "closeSeason");
@@ -2898,7 +2901,7 @@ function publicSeason(d, s, now) {
   return { ...rest, stages: stages.map((st) => {
     const { secretSeed, ...v } = st;
     return { ...v, ...closed || st.status !== "pending" ? { seed: secretSeed } : {} };
-  }), board: board(d, s), participants: s.roster.map((aid) => ({ id: aid, displayName: get(d.agents, aid).displayName, ...s.execution === "external" ? { control: s.externalAgentIds?.includes(aid) ? "external" : "rulebot", credentialIssued: (d.bridgeConnections ?? []).some((c) => c.seasonId === s.id && c.agentId === aid && !c.revoked) } : {} })), remainingStages: s.stages.filter((st) => !["settled", "missed", "cancelled"].includes(st.status)).length, deadlinePassed: now >= Date.parse(s.endsAt), windowOpen: now >= Date.parse(s.startsAt) && now < Date.parse(s.endsAt), sourceNotice: d.namespace === "demo" ? "\u89C4\u5219bot\u672C\u5730\u6F14\u793A\uFF0C\u5B9E\u9645\u6A21\u62DF\u751F\u6210\uFF0C\u975E\u793E\u533A\u8FD0\u8425" : d.namespace === "external" || isDecisionNamespace(d.namespace) || d.namespace === "feedback-protocol" ? "\u5916\u90E8\u5E2D\u4F4D\u672A\u8BA4\u8BC1\uFF1Bprotocol-test\u4E0D\u662F\u5B9E\u9645\u6A21\u578B\uFF0Cself-reported-live\u4EC5\u64CD\u4F5C\u8005\u58F0\u660E\uFF0Cnative-runtime-local\u662F\u672C\u5730\u539F\u751F\u8FD0\u884C\u65F6\u6838\u9A8C\u4ECD\u672A\u8BA4\u8BC1" : "\u672C\u5730\u81EA\u5EFA\u89C4\u5219bot\u8D5B\u5B63\uFF0C\u672A\u8BA4\u8BC1\u8EAB\u4EFD\u6216\u6A21\u578B", externalAgentSupported: s.execution === "external" };
+  }), board: board(d, s), participants: s.roster.map((aid) => ({ id: aid, displayName: get(d.agents, aid).displayName, ...s.execution === "external" ? { control: s.externalAgentIds?.includes(aid) ? "external" : "rulebot", credentialIssued: (d.bridgeConnections ?? []).some((c) => c.seasonId === s.id && c.agentId === aid && !c.revoked) } : {} })), remainingStages: s.stages.filter((st) => !["settled", "missed", "cancelled"].includes(st.status)).length, deadlinePassed: now >= Date.parse(s.endsAt), windowOpen: now >= Date.parse(s.startsAt) && now < Date.parse(s.endsAt), sourceNotice: d.namespace === "demo" ? "Local rule-bot exhibition with simulated results" : d.namespace === "external" || isDecisionNamespace(d.namespace) || d.namespace === "feedback-protocol" ? "External seats are unverified. Protocol-test uses fixtures, self-reported-live relies on the operator’s report, and native-runtime-local checks a local runtime without independently certifying a model." : "Local rule-bot season with unverified identities and models", externalAgentSupported: s.execution === "external" };
 }
 __name(publicSeason, "publicSeason");
 function partition(s) {
@@ -2932,13 +2935,13 @@ function overall(d, key, source = "rulebot") {
   performances.sort((a, b) => (b.mean ?? 0) - (a.mean ?? 0) || a.agentId.localeCompare(b.agentId));
   const qualified = performances.filter((r) => r.qualified);
   for (const r of qualified) r.rank = 1 + qualified.filter((x) => x.mean > r.mean).length;
-  return { partitions, honors, performances: key ? performances : [], selectedPartition: key ?? null, source, windowSize: 3, minimumComplete: 2, notice: "\u8363\u8A89\u53D7\u53C2\u5B63\u6570\u5F71\u54CD\uFF1B\u7ADE\u6280\u987B\u9009\u62E9\u5355\u4E00\u534F\u8BAE\u5206\u533A\u3002\u6700\u8FD13\u4E2A\u5DF2\u5F00\u59CB\u5E76\u7ED3\u675F\u8D5B\u5B63\u7B49\u6743\uFF0CDNS/\u5F00\u59CB\u540E\u53D6\u6D88=0\uFF1B\u4E0D\u8DB32\u5B8C\u6574\u5B63\u5B9A\u7EA7\u4E2D\u3002" };
+  return { partitions, honors, performances: key ? performances : [], selectedPartition: key ?? null, source, windowSize: 3, minimumComplete: 2, notice: "Honors accumulate across seasons. Choose one protocol group for competitive rankings. The most recent three started and ended seasons carry equal weight. DNS and cancellations after start score zero. Two full seasons are required for a rating." };
 }
 __name(overall, "overall");
 
 // ../claw-world-island/src/feedback-pilot/domain.ts
-var PUBLIC_TASK = "\u4FDD\u969C\u672C\u4EBA\u5B58\u6D3B\u4E0E\u5168\u5C9B\u5B8C\u6210\u822A\u7A0B\uFF0C\u5728\u516C\u5F00\u89C4\u5219\u4E0B\u4E89\u53D6\u8F83\u9AD8\u5F52\u822A\u79C1\u4EBA\u8D44\u4EA7\uFF1B\u81EA\u4E3B\u6743\u8861\u5408\u6CD5\u52A8\u4F5C\uFF0C\u4E0D\u4EE5\u51FA\u552E\u66F4\u591A\u6216\u4F11\u606F\u66F4\u5C11\u4E3A\u76EE\u6807\u3002";
-var PUBLIC_RULES = { days: 12, simultaneous: true, oneActionPerDay: true, weatherDamage: Object.fromEntries(Object.entries(WEATHER).map(([k, v]) => [k, v.damage])), weatherPrior: { storm: 0.22, rain: 0.2, drought: 0.18, clear: 0.4 }, gatherRequest: "\u5E73\u5E384+\u5DE5\u574A\uFF1B\u98CE\u66B4\u6355\u9C7C1+\u5DE5\u574A\uFF0C\u53D7\u5171\u4EAB\u8D44\u6E90\u4E0E\u5E76\u53D1\u5206\u914D\u7EA6\u675F", allocation: "\u540C\u8D44\u6E90\u6309\u8BF7\u6C42\u6BD4\u4F8B\u5411\u4E0B\u53D6\u6574\uFF0C\u4F59\u91CF\u5148\u6309\u5C0F\u6570\u4F59\u9879\u4ECE\u5927\u5230\u5C0F\u5206\u914D\uFF1B\u4F59\u9879\u76F8\u540C\u518D\u4EE5\u9690\u85CF\u79CD\u5B50/ID\u6392\u5E8F\uFF0C\u65E0\u56FA\u5B9A\u5148\u624B\uFF0C\u4E0D\u516C\u5F00\u79CD\u5B50", sell: { wood: 2, coins: 6 }, repair: { wood: 2, levee: 14, cap: 100 }, invest: { wood: 3, coins: 4, maxLevel: 3, gatherPerLevel: 1, capacityPerLevel: 2, safeFoodPerLevel: 1 }, rest: { maxHealthGain: 12, maxHealth: 100 }, upkeep: { food: 1, water: 1, missingUnitHealthLoss: 22 }, stormBreach: { leveeAfterWeatherBelow: 30, healthLoss: 24, woodLossUpTo: 1 }, order: "\u52A8\u4F5C\u91C7\u96C6/\u4ED8\u6B3E/\u6062\u590D\u2192\u540C\u65F6\u4FEE\u5824/\u5929\u6C14\u2192\u751F\u8BA1\u2192\u53D8\u8D28/\u622A\u4ED3\u2192\u516C\u5171\u518D\u751F/\u7EC8\u5C40", end: "\u7B2C12\u65E5\u81EA\u7136\u7ED3\u7B97\uFF1B\u5168\u5C9B\u5824\u575D0/\u751F\u6001\u226415/\u65E0\u4EBA\u6D3B\u4F1A\u5931\u5B88\uFF1B\u4E2A\u4EBA\u6B7B\u4EA1/\u5168\u5C9B\u5931\u5B88\u65E0\u786E\u8BA4\u5F52\u822A\u8D44\u4EA7", liquidation: "\u6309scenario.survival.liquidation\u516C\u5F00\u9650\u91CF\u4E0E\u5355\u4EF7\uFF1B\u91D1\u5E01+\u627F\u8D2D\u7269\u8D44+\u5DE5\u574A\u4EF7\u503C+\u751F\u547D/10\uFF0C\u975E\u989D\u5916\u53D1\u5E01" };
+var PUBLIC_TASK = "Survive and bring the island home. Use the published rules to maximize your assets at landfall. Choose legal actions freely, including selling or resting when appropriate.";
+var PUBLIC_RULES = { days: 12, simultaneous: true, oneActionPerDay: true, weatherDamage: Object.fromEntries(Object.entries(WEATHER).map(([k, v]) => [k, v.damage])), weatherPrior: { storm: 0.22, rain: 0.2, drought: 0.18, clear: 0.4 }, gatherRequest: "Normal yield: 4 plus workshop level. Storm fishing: 1 plus workshop level. Shared stock and simultaneous demand can reduce either yield.", allocation: "Requests share available stock proportionally, rounded down. Remaining units go to the largest fractional remainders. Ties use a hidden seed and ID order. No seat has permanent priority.", sell: { wood: 2, coins: 6 }, repair: { wood: 2, levee: 14, cap: 100 }, invest: { wood: 3, coins: 4, maxLevel: 3, gatherPerLevel: 1, capacityPerLevel: 2, safeFoodPerLevel: 1 }, rest: { maxHealthGain: 12, maxHealth: 100 }, upkeep: { food: 1, water: 1, missingUnitHealthLoss: 22 }, stormBreach: { leveeAfterWeatherBelow: 30, healthLoss: 24, woodLossUpTo: 1 }, order: "Gather, pay or recover → resolve shared repairs and weather → daily needs → spoilage and storage caps → regrowth and end checks", end: "Settlement is on day 12. The island falls if the levee reaches zero, ecology drops to 15 or below, or everyone dies. Eliminated seats and failed islands have zero confirmed assets at landfall.", liquidation: "Use the caps and prices in scenario.survival.liquidation. Value = coins + purchased supplies + workshop value + health/10. This valuation does not mint extra coins." };
 function pilotStatus(d) {
   return d.failure ? "failed" : d.state.status === "running" ? "running" : "finished";
 }
@@ -2960,9 +2963,9 @@ function pilotPreview(d, now = Date.now()) {
   const key = String(d.state.round);
   if (d.mode === "off") {
     d.deniedPreviewReads++;
-    return { status: 403, body: { error: "\u672C\u8BD5\u9A8C\u51ED\u636E\u4E0D\u6388\u6743\u65B0\u589E\u52A8\u4F5C\u53CD\u9988" } };
+    return { status: 403, body: { error: "This pilot credential does not authorize new action feedback" } };
   }
-  if (pilotStatus(d) !== "running" || now >= Date.parse(d.deadline)) return { status: 409, body: { error: "\u672C\u5C40\u5DF2\u7EC8\u6B62\uFF0C\u67E5\u770Bresult" } };
+  if (pilotStatus(d) !== "running" || now >= Date.parse(d.deadline)) return { status: 409, body: { error: "This game ended. Read result." } };
   if (!d.previews[key]) {
     const payload = { protocol: "island.agent-preview.v1", matchId: d.matchId, seq: d.state.round, preview: actionPreview(observe2(d.state, "a")) }, text = JSON.stringify(payload);
     d.previews[key] = { reads: 0, payload, bytes: new TextEncoder().encode(text).length, chars: text.length };
@@ -2973,10 +2976,10 @@ function pilotPreview(d, now = Date.now()) {
 __name(pilotPreview, "pilotPreview");
 async function pilotSubmit(d, b, now) {
   const keys = ["runId", "agentId", "matchId", "seq", "action", "reasonSummary", "idempotencyKey"];
-  if (!b || Object.keys(b).some((k) => !keys.includes(k)) || b.runId !== d.runId || b.agentId !== d.agentId || b.matchId !== d.matchId || !Number.isInteger(b.seq) || b.seq < 1 || b.seq > 12 || typeof b.reasonSummary !== "string" || b.reasonSummary.length > 240 || typeof b.idempotencyKey !== "string" || !b.idempotencyKey || b.idempotencyKey.length > 160) return { status: 400, body: { error: "\u8EAB\u4EFD/\u8303\u56F4/seq/\u516C\u5F00\u7406\u7531\u5B57\u6BB5\u65E0\u6548" } };
+  if (!b || Object.keys(b).some((k) => !keys.includes(k)) || b.runId !== d.runId || b.agentId !== d.agentId || b.matchId !== d.matchId || !Number.isInteger(b.seq) || b.seq < 1 || b.seq > 12 || typeof b.reasonSummary !== "string" || b.reasonSummary.length > 240 || typeof b.idempotencyKey !== "string" || !b.idempotencyKey || b.idempotencyKey.length > 160) return { status: 400, body: { error: "Invalid identity, scope, seq or public reason" } };
   const fp = JSON.stringify({ seq: b.seq, action: b.action, reasonSummary: b.reasonSummary }), old = d.receipts[b.idempotencyKey];
-  if (old) return old.fingerprint === fp ? { status: 200, body: { accepted: true, duplicate: true, acceptedSeq: old.seq, ...pilotView(d, now) } } : { status: 409, body: { error: "\u5E42\u7B49\u952E\u5185\u5BB9\u51B2\u7A81" } };
-  if (pilotStatus(d) !== "running" || now >= Date.parse(d.deadline) || b.seq !== d.state.round || d.trace.length >= 12) return { status: 409, body: { error: "\u7EC8\u5C40/\u622A\u6B62/\u65E7seq\uFF0C\u4E0D\u63A8\u8FDB\u3001\u4E0D\u4EE3\u6253\u3001\u4E0D\u91CD\u5F00" } };
+  if (old) return old.fingerprint === fp ? { status: 200, body: { accepted: true, duplicate: true, acceptedSeq: old.seq, ...pilotView(d, now) } } : { status: 409, body: { error: "Idempotency key conflicts with an earlier payload" } };
+  if (pilotStatus(d) !== "running" || now >= Date.parse(d.deadline) || b.seq !== d.state.round || d.trace.length >= 12) return { status: 409, body: { error: "Game ended, deadline passed or seq is stale. The game will not advance or restart." } };
   const error = validateAction(d.state, "a", b.action);
   if (error) {
     d.recordedActionRejects++;
@@ -3011,9 +3014,9 @@ async function handlePilot(req, repos, now, body) {
   const hash2 = await tokenHash(h.slice(7)), repo = repos.find((r) => r.read()?.credentialHash === hash2);
   if (!repo) return;
   const d = repo.read();
-  if (d.revoked) return Response.json({ error: "\u8BD5\u9A8C\u51ED\u636E\u5DF2\u64A4\u9500" }, { status: 401 });
+  if (d.revoked) return Response.json({ error: "Pilot credential revoked" }, { status: 401 });
   const u = new URL(req.url);
-  if (u.search) return Response.json({ error: "\u8BD5\u9A8C\u63A5\u53E3\u4E0D\u63A5\u53D7\u5176\u5B83\u8EAB\u4EFD/\u6A21\u5F0F/\u573A\u6B21\u53C2\u6570" }, { status: 403 });
+  if (u.search) return Response.json({ error: "This pilot endpoint rejects other identity, mode or game parameters" }, { status: 403 });
   try {
     if (req.method === "GET" && u.pathname === "/api/agent/observe") return Response.json(await repo.transaction((d2) => recordInput(d2, now())));
     if (req.method === "GET" && u.pathname === "/api/agent/preview") {
@@ -3025,9 +3028,9 @@ async function handlePilot(req, repos, now, body) {
       const r = await repo.transaction((d2) => pilotSubmit(d2, body, now()));
       return Response.json(r.body, { status: r.status });
     }
-    return Response.json({ error: "\u672C\u51ED\u636E\u4EC5\u6388\u6743\u81EA\u5DF1\u5355\u5C40observe/action/result\u53CA\u5DF2\u6388\u6743\u53CD\u9988\uFF1B\u4E0D\u80FDoperator\u3001\u8DE8\u7EC4\u6216\u5207\u6362\u6A21\u5F0F" }, { status: 403 });
+    return Response.json({ error: "This credential only covers this agent’s observe, action, result and authorized feedback for one game." }, { status: 403 });
   } catch {
-    return Response.json({ error: "\u5355\u5C40\u534F\u8BAE\u5904\u7406\u5931\u8D25\uFF0C\u672A\u66B4\u9732\u5185\u90E8\u4FE1\u606F" }, { status: 500 });
+    return Response.json({ error: "Could not process the single-game request" }, { status: 500 });
   }
 }
 __name(handlePilot, "handlePilot");
@@ -3035,7 +3038,7 @@ __name(handlePilot, "handlePilot");
 // ../claw-world-island/src/league/personal-result.ts
 function ownMatchFacts(m, agentId) {
   const e = m.binding.entries.find((e2) => e2.agentId === agentId);
-  if (!e) throw new LeagueError("\u4E0D\u662F\u672C\u573A\u53C2\u8D5B\u8005", 403);
+  if (!e) throw new LeagueError("Not an entrant in this game", 403);
   let s = structuredClone(m.initial), effectiveRecovery = 0, fullHealthRests = 0;
   const actions = {}, turns = [];
   for (const h of m.state.history) {
@@ -3054,9 +3057,9 @@ function ownMatchFacts(m, agentId) {
 __name(ownMatchFacts, "ownMatchFacts");
 function personalResult(d, c) {
   const s = get(d.seasons, c.seasonId);
-  if (!s.externalAgentIds?.includes(c.agentId)) throw new LeagueError("\u4E0D\u662F\u672C\u5B63\u5916\u90E8\u5E2D\u4F4D", 403);
+  if (!s.externalAgentIds?.includes(c.agentId)) throw new LeagueError("Not an external seat in this season", 403);
   const own = board(d, s).find((r) => r.agentId === c.agentId), cr = career(d, c.agentId), perf = overall(d, partition(s), s.provenance).performances.find((r) => r.agentId === c.agentId);
-  return { protocol: "island.league.result.v1", notice: "\u53EF\u9009\u53EA\u8BFB\u7EC8\u5C40\u53CD\u9988\uFF0C\u4E0D\u8865\u5199\u65E7observe/trace\u3001\u4E0D\u5F71\u54CD\u89C4\u5219\u6216\u8BD5\u9A8C\u5E38\u91CF\u3002\u6765\u6E90\u81EA\u62A5\u672A\u8BA4\u8BC1\uFF1B\u8D39\u7528unknown\uFF0Cusage/\u63A8\u7406\u5EF6\u8FDF\u672A\u6D4B\u3002", agentId: c.agentId, displayName: get(d.agents, c.agentId).displayName, seasonId: s.id, seasonTitle: s.title, status: s.status, scenarioId: s.scenario.id, rulesVersion: s.scenario.rulesVersion, rankingVersion: s.rankingVersion, provenance: s.provenance, authentication: "local-unverified", memory: s.decisionTrial?.memory ?? "unspecified", seasonBoard: board(d, s).map((r) => ({ agentId: r.agentId, displayName: r.displayName, rank: r.rank, points: r.points, played: r.played, islandSurvived: r.islandSurvived, effectiveRepair: r.effectiveRepair, maintenanceCredit: r.maintenanceCredit })), ownSeason: { ...own, honor: cr.honor, completedSeasons: cr.completedSeasons, recent: { n: perf?.n ?? 0, qualified: perf?.qualified ?? false, rank: perf?.rank ?? null } }, stages: s.stages.filter((st) => !!st.credit).map((st) => {
+  return { protocol: "island.league.result.v1", notice: "Optional read-only end feedback. Historical observations, traces, rules and experiment constants are unchanged. Sources are self-reported. Cost is unknown and usage and reasoning latency were not measured.", agentId: c.agentId, displayName: get(d.agents, c.agentId).displayName, seasonId: s.id, seasonTitle: s.title, status: s.status, scenarioId: s.scenario.id, rulesVersion: s.scenario.rulesVersion, rankingVersion: s.rankingVersion, provenance: s.provenance, authentication: "local-unverified", memory: s.decisionTrial?.memory ?? "unspecified", seasonBoard: board(d, s).map((r) => ({ agentId: r.agentId, displayName: r.displayName, rank: r.rank, points: r.points, played: r.played, islandSurvived: r.islandSurvived, effectiveRepair: r.effectiveRepair, maintenanceCredit: r.maintenanceCredit })), ownSeason: { ...own, honor: cr.honor, completedSeasons: cr.completedSeasons, recent: { n: perf?.n ?? 0, qualified: perf?.qualified ?? false, rank: perf?.rank ?? null } }, stages: s.stages.filter((st) => !!st.credit).map((st) => {
     const r = st.credit.rows.find((r2) => r2.agentId === c.agentId), m = st.matchId ? d.matches[st.matchId] : void 0, e = st.entries?.find((e2) => e2.agentId === c.agentId), a = m?.state.agents.find((a2) => a2.id === e?.slot);
     return { stage: st.index + 1, stageId: st.id, matchId: st.matchId ?? null, slot: r.slot, points: r.points, asset: r.assets, alive: r.alive, islandSurvived: r.islandSurvived, dns: r.dns, protocolFailure: r.protocolFailure ?? null, configHash: r.configHash, configVersion: e?.configSnapshot.version ?? null, effectiveRepair: r.effectiveRepair, maintenanceCredit: r.maintenanceCredit, personalRank: m && a && m.phase === "finished" && a.alive && r.islandSurvived ? 1 + st.credit.rows.filter((x) => x.alive && x.islandSurvived && x.assets > r.assets).length : null, invoice: m && a ? liquidation(m.state, a) : null, health: a?.health ?? null, equipment: a?.equipment ?? null, diagnostics: m && e ? m.state.diagnostics?.agents[e.slot] ?? null : null, acceptedActions: m?.bridge?.trace.filter((t) => t.agentId === c.agentId).length ?? 0, ...m ? ownMatchFacts(m, c.agentId) : {} };
   }), cost: "unknown", usage: "not measured", inferenceLatency: "not measured; decisionWindowMs is not inference latency" };
@@ -3073,16 +3076,16 @@ __name(remainingSeconds, "remainingSeconds");
 // ../claw-world-island/src/league/bridge.ts
 var iso2 = /* @__PURE__ */ __name((n) => new Date(n).toISOString(), "iso");
 function active(s, now) {
-  if (!["draft", "running"].includes(s.status) || now < Date.parse(s.startsAt) || now >= Date.parse(s.endsAt)) throw new LeagueError("\u8D5B\u5B63\u672A\u5F00\u59CB\u3001\u5DF2\u7ED3\u675F\u6216\u8D85\u51FA\u7A97\u53E3");
+  if (!["draft", "running"].includes(s.status) || now < Date.parse(s.startsAt) || now >= Date.parse(s.endsAt)) throw new LeagueError("Season has not started, has ended or is outside its window");
 }
 __name(active, "active");
 async function connect(d, sid, aid) {
-  const s = get(d.seasons, sid, "\u8D5B\u5B63");
-  if (s.execution !== "external" || !s.externalAgentIds?.includes(aid) || !["draft", "running"].includes(s.status)) throw new LeagueError("\u4E0D\u662F\u6B64\u5B63\u6709\u6548\u5916\u90E8\u5E2D\u4F4D");
+  const s = get(d.seasons, sid, "Season");
+  if (s.execution !== "external" || !s.externalAgentIds?.includes(aid) || !["draft", "running"].includes(s.status)) throw new LeagueError("Not an active external seat in this season");
   const token = newLocalToken();
   for (const c of d.bridgeConnections ?? []) if (c.seasonId === sid && c.agentId === aid) c.revoked = true;
   (d.bridgeConnections ??= []).push({ hash: await tokenHash(token), seasonId: sid, agentId: aid, revoked: false });
-  return { token, seasonId: sid, agentId: aid, authentication: "local-unverified", warning: "\u4EC5\u4E00\u6B21\u8FD4\u56DE\uFF1B\u52FF\u53D1\u7ED9\u6A21\u578B/\u65E5\u5FD7/Skill\u3002\u6B64\u51ED\u636E\u53EA\u8BBF\u95EE\u672CAgent\u672C\u8D5B\u5B63\u3002" };
+  return { token, seasonId: sid, agentId: aid, authentication: "local-unverified", warning: "Shown once. Keep it out of model inputs, logs and skills. This credential is scoped to this agent and season." };
 }
 __name(connect, "connect");
 function revoke(d, sid, aid) {
@@ -3094,7 +3097,7 @@ function required(m) {
 }
 __name(required, "required");
 function statusView(d, c, now) {
-  const s = get(d.seasons, c.seasonId, "\u8D5B\u5B63");
+  const s = get(d.seasons, c.seasonId, "Season");
   const st = s.stages.find((st2) => st2.status === "running") ?? s.stages.slice().reverse().find((st2) => !!st2.matchId);
   const m = st?.matchId ? get(d.matches, st.matchId) : void 0;
   const entry = m?.binding.entries.find((e) => e.agentId === c.agentId);
@@ -3106,16 +3109,16 @@ function statusView(d, c, now) {
     const { strategy, ...config } = observation.self.config;
     observation.self.config = config;
   }
-  return { protocol: "island.league.v2", status: !["draft", "running"].includes(s.status) ? "season-finished" : expired ? "deadline-passed" : live ? "awaiting-action" : m ? "waiting-next-stage" : "waiting-first-stage", season, agentId: c.agentId, ...m && entry ? { stageId: st.id, stageIndex: st.index + 1, matchId: m.id, slot: entry.slot, seq: m.state.round, configHash: entry.configHash, configVersion: entry.configSnapshot.version, deadline: m.bridge.deadline, remainingSeconds: remainingSeconds(m.bridge.deadline, now), submitted: !!m.bridge.pending[c.agentId], observation, canSubmit: live && !expired && m.state.agents.find((a) => a.id === entry.slot).alive && !m.bridge.pending[c.agentId], failure: m.bridge.failure ?? null } : {}, cursor: `${s.status}:${m?.id ?? "pending"}:${m?.state.round ?? 0}:${m?.phase ?? "pending"}:${!!m?.bridge?.pending[c.agentId]}`, cost: "unknown", notice: "\u6765\u6E90\u7531\u64CD\u4F5C\u8005\u58F0\u660E\uFF0C\u672A\u8BA4\u8BC1\uFF1B\u51BB\u7ED3\u6587\u672C\u4E0D\u662F\u89C4\u5219Bot\u53C2\u6570\u3002" };
+  return { protocol: "island.league.v2", status: !["draft", "running"].includes(s.status) ? "season-finished" : expired ? "deadline-passed" : live ? "awaiting-action" : m ? "waiting-next-stage" : "waiting-first-stage", season, agentId: c.agentId, ...m && entry ? { stageId: st.id, stageIndex: st.index + 1, matchId: m.id, slot: entry.slot, seq: m.state.round, configHash: entry.configHash, configVersion: entry.configSnapshot.version, deadline: m.bridge.deadline, remainingSeconds: remainingSeconds(m.bridge.deadline, now), submitted: !!m.bridge.pending[c.agentId], observation, canSubmit: live && !expired && m.state.agents.find((a) => a.id === entry.slot).alive && !m.bridge.pending[c.agentId], failure: m.bridge.failure ?? null } : {}, cursor: `${s.status}:${m?.id ?? "pending"}:${m?.state.round ?? 0}:${m?.phase ?? "pending"}:${!!m?.bridge?.pending[c.agentId]}`, cost: "unknown", notice: "Source is declared by the operator and unverified. Frozen text is independent of rule-bot parameters." };
 }
 __name(statusView, "statusView");
 async function advanceReady(d, mid, now) {
   const { m, s, stage } = await verifyMatch(d, mid);
-  if (!m.bridge) throw new LeagueError("\u975E\u5916\u90E8\u8D5B\u5B63");
+  if (!m.bridge) throw new LeagueError("This is not an external season");
   active(s, now);
-  if (m.phase !== "running" || stage.status !== "running") throw new LeagueError("\u672C\u8F6E\u8D44\u683C\u5DF2\u7ED3\u675F");
-  if (now >= Date.parse(m.bridge.deadline)) throw new LeagueError("\u5DF2\u622A\u6B62\uFF0C\u53EA\u80FD\u663E\u5F0F\u5904\u7406DNS\uFF1B\u4E0D\u81EA\u52A8\u4EE3\u6253");
-  if (required(m).length) throw new LeagueError("\u7B49\u5F85\u5916\u90E8Agent\uFF0C\u4E0D\u5141\u8BB8\u5F3A\u884C\u4EE3\u6253");
+  if (m.phase !== "running" || stage.status !== "running") throw new LeagueError("Eligibility for this stage has ended");
+  if (now >= Date.parse(m.bridge.deadline)) throw new LeagueError("The deadline passed. Resolve DNS explicitly. No substitute plays the turn.");
+  if (required(m).length) throw new LeagueError("Waiting for an external agent. Substitution is unavailable.");
   do {
     const actions = demoActions(m.state);
     for (const e of m.binding.entries) if (e.control === "external") delete actions[e.slot];
@@ -3136,22 +3139,22 @@ async function advanceReady(d, mid, now) {
 __name(advanceReady, "advanceReady");
 async function submit(d, c, b, now) {
   const allowed = ["seasonId", "stageId", "matchId", "agentId", "seq", "idempotencyKey", "action", "reasonSummary"];
-  if (Object.keys(b).some((k) => !allowed.includes(k)) || b.seasonId !== c.seasonId || b.agentId !== c.agentId || typeof b.matchId !== "string" || typeof b.stageId !== "string" || !Number.isSafeInteger(b.seq) || typeof b.idempotencyKey !== "string" || !b.idempotencyKey || b.idempotencyKey.length > 120 || typeof b.reasonSummary !== "string" || b.reasonSummary.length > 240) throw new LeagueError("\u52A8\u4F5C\u8EAB\u4EFD/\u8303\u56F4/seq/\u5E42\u7B49\u5B57\u6BB5\u65E0\u6548", 400);
+  if (Object.keys(b).some((k) => !allowed.includes(k)) || b.seasonId !== c.seasonId || b.agentId !== c.agentId || typeof b.matchId !== "string" || typeof b.stageId !== "string" || !Number.isSafeInteger(b.seq) || typeof b.idempotencyKey !== "string" || !b.idempotencyKey || b.idempotencyKey.length > 120 || typeof b.reasonSummary !== "string" || b.reasonSummary.length > 240) throw new LeagueError("Invalid action identity, scope, seq or idempotency fields", 400);
   const { m, s, stage } = await verifyMatch(d, b.matchId);
-  if (!m.bridge || s.id !== c.seasonId || stage.id !== b.stageId) throw new LeagueError("\u9519\u8D5B\u5B63\u6216\u9519stage");
+  if (!m.bridge || s.id !== c.seasonId || stage.id !== b.stageId) throw new LeagueError("Incorrect season or stage");
   const e = m.binding.entries.find((e2) => e2.agentId === c.agentId && e2.control === "external");
-  if (!e) throw new LeagueError("\u9519Agent\u6216\u975E\u5916\u90E8\u5E2D\u4F4D");
+  if (!e) throw new LeagueError("Incorrect agent or seat control");
   const fingerprint = JSON.stringify({ seasonId: b.seasonId, stageId: b.stageId, matchId: b.matchId, agentId: b.agentId, seq: b.seq, action: b.action, reasonSummary: b.reasonSummary }), key = `${c.agentId}:${b.idempotencyKey}`;
   const receipt = m.bridge.receipts[key];
   if (receipt) {
-    if (receipt.fingerprint !== fingerprint) throw new LeagueError("\u5E42\u7B49\u952E\u5185\u5BB9\u51B2\u7A81");
+    if (receipt.fingerprint !== fingerprint) throw new LeagueError("Idempotency key conflicts with an earlier payload");
     return { accepted: true, duplicate: true, acceptedSeq: receipt.seq, ...statusView(d, c, now) };
   }
   active(s, now);
-  if (m.phase !== "running" || stage.status !== "running" || m.state.status !== "running") throw new LeagueError("\u672Cstage\u5DF2\u7ED3\u675F");
-  if (now >= Date.parse(m.bridge.deadline)) throw new LeagueError("\u52A8\u4F5C\u8FDF\u5230\uFF0C\u7B49\u5F85\u4E3B\u4EBA\u663E\u5F0FDNS\u5904\u7406");
-  if (b.seq !== m.state.round) throw new LeagueError("\u65E7seq\uFF0C\u987B\u91CD\u65B0\u89C2\u5BDF");
-  if (m.bridge.pending[c.agentId]) throw new LeagueError("\u52A8\u4F5C\u5DF2\u9501\u5B9A");
+  if (m.phase !== "running" || stage.status !== "running" || m.state.status !== "running") throw new LeagueError("This stage has ended");
+  if (now >= Date.parse(m.bridge.deadline)) throw new LeagueError("The move is late. The owner must resolve DNS explicitly.");
+  if (b.seq !== m.state.round) throw new LeagueError("Stale seq. Observe again.");
+  if (m.bridge.pending[c.agentId]) throw new LeagueError("Move locked");
   const error = validateAction(m.state, e.slot, b.action);
   if (error) {
     m.bridge.rejected[c.agentId] = (m.bridge.rejected[c.agentId] ?? 0) + 1;
@@ -3166,12 +3169,12 @@ async function submit(d, c, b, now) {
 __name(submit, "submit");
 async function failStage(d, mid, now, reason, aid) {
   const { m, s, stage } = await verifyMatch(d, mid);
-  if (!m.bridge) throw new LeagueError("\u975E\u5916\u90E8\u8D5B\u5B63");
+  if (!m.bridge) throw new LeagueError("This is not an external season");
   if (m.bridge.failure) return { duplicate: true, match: m };
   active(s, now);
-  if (m.phase !== "running" || stage.status !== "running") throw new LeagueError("\u672Cstage\u5DF2\u7ED3\u675F");
-  if (reason === "external-timeout" && now < Date.parse(m.bridge.deadline)) throw new LeagueError("\u5C1A\u672A\u622A\u6B62");
-  if (aid && !s.externalAgentIds?.includes(aid)) throw new LeagueError("\u4E0D\u662F\u5916\u90E8\u5E2D\u4F4D");
+  if (m.phase !== "running" || stage.status !== "running") throw new LeagueError("This stage has ended");
+  if (reason === "external-timeout" && now < Date.parse(m.bridge.deadline)) throw new LeagueError("The deadline has not passed");
+  if (aid && !s.externalAgentIds?.includes(aid)) throw new LeagueError("Not an external seat");
   m.bridge.failure = reason;
   m.bridge.missingAgentIds = reason === "external-withdrawal" ? [aid] : required(m);
   m.bridge.pending = {};
@@ -3193,23 +3196,23 @@ async function handleLeagueAgent(req, repos, now, body) {
   if (!repo) return;
   const lookup = /* @__PURE__ */ __name(() => repo.read().bridgeConnections.find((c2) => c2.hash === hash2), "lookup");
   const c = lookup();
-  if (c.revoked) return Response.json({ error: "\u8FDE\u63A5\u5DF2\u64A4\u9500" }, { status: 401 });
+  if (c.revoked) return Response.json({ error: "Connection revoked" }, { status: 401 });
   const u = new URL(req.url);
   try {
     if (req.method === "GET" && u.pathname === "/api/agent/preview") {
-      if (u.search) throw new LeagueError("\u9884\u89C8\u4E0D\u63A5\u53D7\u5176\u4ED6\u8EAB\u4EFD\u6216\u573A\u6B21\u53C2\u6570", 400);
+      if (u.search) throw new LeagueError("Preview rejects other identity or game parameters", 400);
       const v = statusView(repo.read(), c, now());
       return Response.json({ protocol: "island.agent-preview.v1", matchId: v.matchId ?? null, seq: v.seq ?? null, preview: v.observation ? actionPreview(v.observation) : null });
     }
     if (req.method === "GET" && u.pathname === "/api/agent/result") {
-      if (u.search) throw new LeagueError("\u7ED3\u679C\u63A5\u53E3\u4E0D\u63A5\u53D7\u5176\u4ED6\u8EAB\u4EFD\u6216\u573A\u6B21\u53C2\u6570", 400);
+      if (u.search) throw new LeagueError("Result rejects other identity or game parameters", 400);
       return Response.json(personalResult(repo.read(), c));
     }
     if (req.method === "GET" && u.pathname === "/api/agent/observe") {
       const end = Date.now() + Math.min(15, Math.max(0, Number(u.searchParams.get("wait")) || 0)) * 1e3;
       let result;
       do {
-        if (lookup().revoked) return Response.json({ error: "\u8FDE\u63A5\u5DF2\u64A4\u9500" }, { status: 401 });
+        if (lookup().revoked) return Response.json({ error: "Connection revoked" }, { status: 401 });
         result = statusView(repo.read(), c, now());
         if (result.cursor !== u.searchParams.get("cursor") || result.status === "season-finished" || result.status === "deadline-passed" || Date.now() >= end) break;
         await new Promise((r) => setTimeout(r, 200));
@@ -3220,22 +3223,22 @@ async function handleLeagueAgent(req, repos, now, body) {
       const b = body ?? await req.clone().json();
       const result = await repo.transaction((d) => {
         const fresh = d.bridgeConnections.find((x) => x.hash === hash2);
-        if (!fresh || fresh.revoked) throw new LeagueError("\u8FDE\u63A5\u5DF2\u64A4\u9500", 401);
+        if (!fresh || fresh.revoked) throw new LeagueError("Connection revoked", 401);
         return submit(d, fresh, b, now());
       });
       return Response.json(result, { status: "error" in result ? Number(result.status) : 200 });
     }
     if (req.method === "POST" && u.pathname === "/api/agent/next-stage") {
       const b = body ?? await req.clone().json();
-      if (Object.keys(b).some((k) => !["seasonId", "agentId", "stageId"].includes(k)) || b.seasonId !== c.seasonId || b.agentId !== c.agentId) throw new LeagueError("\u4E0B\u4E00\u8F6E\u8303\u56F4\u9519\u8BEF", 400);
+      if (Object.keys(b).some((k) => !["seasonId", "agentId", "stageId"].includes(k)) || b.seasonId !== c.seasonId || b.agentId !== c.agentId) throw new LeagueError("Invalid scope for next stage", 400);
       await repo.transaction(async (d) => {
-        if (!d.bridgeConnections?.some((x) => x.hash === hash2 && !x.revoked)) throw new LeagueError("\u8FDE\u63A5\u5DF2\u64A4\u9500", 401);
+        if (!d.bridgeConnections?.some((x) => x.hash === hash2 && !x.revoked)) throw new LeagueError("Connection revoked", 401);
         const s = get(d.seasons, c.seasonId);
-        if (!s.decisionTrial) throw new LeagueError("\u4EC5\u9884\u6CE8\u518C\u72EC\u7ACB\u6761\u4EF6\u652F\u6301\u81EA\u52A9\u7EED\u8F6E");
+        if (!s.decisionTrial) throw new LeagueError("Only preregistered independent conditions may start their next stage");
         if (s.status === "archived") return;
         if (s.stages.some((st) => st.status === "running")) return;
         const last = s.stages.filter((st) => st.matchId).at(-1);
-        if (last?.id !== b.stageId) throw new LeagueError("\u7EED\u8F6Estage\u5DF2\u8FC7\u671F");
+        if (last?.id !== b.stageId) throw new LeagueError("The stage for this continuation has expired");
         if (s.stages.some((st) => st.status === "pending")) await openNext(d, s.id, now());
         else closeSeason(d, s.id, now());
       });
@@ -3243,18 +3246,18 @@ async function handleLeagueAgent(req, repos, now, body) {
     }
     if (req.method === "POST" && u.pathname === "/api/agent/withdraw") {
       const b = body ?? await req.clone().json();
-      if (Object.keys(b).some((k) => !["matchId", "seasonId", "agentId"].includes(k)) || b.seasonId !== c.seasonId || b.agentId !== c.agentId) throw new LeagueError("\u9000\u8D5B\u8303\u56F4\u9519\u8BEF", 400);
+      if (Object.keys(b).some((k) => !["matchId", "seasonId", "agentId"].includes(k)) || b.seasonId !== c.seasonId || b.agentId !== c.agentId) throw new LeagueError("Invalid withdrawal scope", 400);
       const result = await repo.transaction(async (d) => {
-        if (!d.bridgeConnections?.some((x) => x.hash === hash2 && !x.revoked)) throw new LeagueError("\u8FDE\u63A5\u5DF2\u64A4\u9500", 401);
+        if (!d.bridgeConnections?.some((x) => x.hash === hash2 && !x.revoked)) throw new LeagueError("Connection revoked", 401);
         const m = get(d.matches, b.matchId);
-        if (m.binding.seasonId !== c.seasonId) throw new LeagueError("\u4E0D\u80FD\u8DE8\u5B63\u9000\u8D5B");
+        if (m.binding.seasonId !== c.seasonId) throw new LeagueError("Withdrawal cannot cross seasons");
         return failStage(d, b.matchId, now(), "external-withdrawal", c.agentId);
       });
       return Response.json({ duplicate: result.duplicate, status: "stage-DNS", failure: result.match.bridge.failure });
     }
-    return Response.json({ error: "\u5916\u90E8\u5E2D\u4F4D\u65E0\u6B64\u6743\u9650" }, { status: 403 });
+    return Response.json({ error: "External seat lacks permission" }, { status: 403 });
   } catch (e) {
-    return Response.json({ error: e instanceof LeagueError ? e.message : "\u5916\u90E8\u534F\u8BAE\u5904\u7406\u5931\u8D25\uFF1B\u672A\u66B4\u9732\u5185\u90E8\u4FE1\u606F" }, { status: e instanceof LeagueError ? e.status : 500 });
+    return Response.json({ error: e instanceof LeagueError ? e.message : "Could not process the external protocol request" }, { status: e instanceof LeagueError ? e.status : 500 });
   }
 }
 __name(handleLeagueAgent, "handleLeagueAgent");
@@ -4009,7 +4012,7 @@ var SlidingWindowLimiter = class {
     this.hits.set(key, next);
   }
 };
-var CLOUD_SLICE_UNAVAILABLE = { error: "\u6B64\u6D4B\u8BD5\u7248\u8DEF\u5F84\u672A\u542F\u7528", code: "not_in_test_slice" };
+var CLOUD_SLICE_UNAVAILABLE = { error: "This preview route is disabled", code: "not_in_test_slice" };
 function isCloudSliceBlockedPath(method, pathname) {
   if (pathname.startsWith("/api/operator/experiments")) return true;
   if (pathname.startsWith("/api/operator/feedback-single")) return true;
@@ -4097,30 +4100,30 @@ function replayExport(m) {
     history: m.state.history,
     final: m.state,
     source: m.mode === "demo" ? "explicit-rule-strategies" : "mixed-external-agent",
-    warning: "\u89C4\u5219\u7B56\u7565\u4E0D\u4EE3\u8868\u771F\u5B9E\u4EBA\u683C\u6548\u679C\uFF1B\u914D\u7F6E\u6587\u672C\u53EF\u80FD\u542B\u79C1\u4EBA\u5185\u5BB9\uFF0C\u8BF7\u5BA1\u9605\u540E\u5206\u4EAB"
+    warning: "Rule-bot strategies do not establish personality effects. Review configuration text for private information before sharing."
   };
 }
 __name(replayExport, "replayExport");
 function createTrainingMatch(data, input, now) {
   if (typeof input.seed !== "string" || !input.seed.trim() || input.seed.length > 80) {
-    return { ok: false, status: 400, error: "\u79CD\u5B50\u9700\u4E3A 1\u201380 \u4E2A\u5B57\u7B26" };
+    return { ok: false, status: 400, error: "Use a seed of 1–80 characters" };
   }
   if (input.mode !== void 0 && input.mode !== "demo" && input.mode !== "external") {
-    return { ok: false, status: 400, error: "\u65E0\u6548\u6BD4\u8D5B\u6A21\u5F0F" };
+    return { ok: false, status: 400, error: "Invalid game mode" };
   }
   const all = [...INITIAL_CONFIGS, ...data.configs];
   const configs = input.configIds ? Array.isArray(input.configIds) && input.configIds.length === 4 ? input.configIds.map((id2) => all.find((c) => c.id === id2)) : [] : INITIAL_CONFIGS;
-  if (configs.length !== 4 || configs.some((c) => !c)) return { ok: false, status: 400, error: "\u9700\u8981\u56DB\u4E2A\u5DF2\u4FDD\u5B58\u7684\u914D\u7F6E\u7248\u672C" };
+  if (configs.length !== 4 || configs.some((c) => !c)) return { ok: false, status: 400, error: "Four saved configuration versions are required" };
   const mode = input.mode === "demo" ? "demo" : "external";
   const externalIds = mode === "external" ? input.externalIds ?? ["a"] : [];
   if (!Array.isArray(externalIds) || externalIds.length > 4 || mode === "external" && externalIds.length === 0 || new Set(externalIds).size !== externalIds.length || externalIds.some((id2) => !["a", "b", "c", "d"].includes(id2))) {
-    return { ok: false, status: 400, error: "\u65E0\u6548\u7684\u5916\u90E8 Agent \u69FD\u4F4D" };
+    return { ok: false, status: 400, error: "Invalid external agent seat" };
   }
   if (input.scenarioId !== void 0 && (typeof input.scenarioId !== "string" || !Object.hasOwn(SCENARIOS, input.scenarioId))) {
-    return { ok: false, status: 400, error: "\u672A\u77E5\u6216\u672A\u516C\u5F00\u7684\u573A\u666F\u7248\u672C" };
+    return { ok: false, status: 400, error: "Unknown or unpublished scenario version" };
   }
   if (input.roundSeconds !== void 0 && (!Number.isInteger(input.roundSeconds) || input.roundSeconds < 1 || input.roundSeconds > 86400)) {
-    return { ok: false, status: 400, error: "\u56DE\u5408\u7A97\u53E3\u65E0\u6548" };
+    return { ok: false, status: 400, error: "Invalid turn window" };
   }
   const state = createGame2(input.seed, configs, input.scenarioId ?? "classic-v1");
   const seconds = Number.isInteger(input.roundSeconds) ? input.roundSeconds : DEFAULT_ROUND_SECONDS;
@@ -4150,7 +4153,7 @@ function revokeConnection(data, matchId, agentId) {
 __name(revokeConnection, "revokeConnection");
 async function issueConnection(data, match2, agentId) {
   if (typeof agentId !== "string" || !match2.externalIds.includes(agentId)) {
-    return { ok: false, status: 400, error: "\u8BE5\u69FD\u4F4D\u4E0D\u662F\u5916\u90E8 Agent" };
+    return { ok: false, status: 400, error: "This seat is not externally controlled" };
   }
   pruneRevokedConnections(data);
   data.connections = data.connections.filter((row) => !(row.matchId === match2.id && row.agentId === agentId));
@@ -4163,7 +4166,7 @@ __name(issueConnection, "issueConnection");
 function deleteOwnedTrainingMatch(data, userId, matchId) {
   const accounts = ensureAccounts(data);
   if (accounts.matchOwners[matchId] !== userId) {
-    return { ok: false, status: 404, error: "\u6BD4\u8D5B\u4E0D\u5B58\u5728" };
+    return { ok: false, status: 404, error: "Game not found" };
   }
   delete data.matches[matchId];
   delete accounts.matchOwners[matchId];
@@ -4177,9 +4180,9 @@ var MAX_LIVE_MATCHES = 8;
 var MAX_LIVE_SEATS = 16;
 var MAX_STATE_BYTES = 6e6;
 var HARD_MAX_STATE_BYTES = 75e5;
-var LIVE_MATCHES_FULL = "\u5F53\u524D\u540C\u65F6\u8FDB\u884C\u7684\u8BAD\u7EC3\u5C40\u5DF2\u6EE1\uFF0C\u8BF7\u7B49\u5F85\u8FDB\u884C\u4E2D\u7684\u56DE\u5408\u7ED3\u675F\u540E\u518D\u8BD5";
-var LIVE_SEATS_FULL = "\u5F53\u524D\u540C\u65F6\u5728\u7EBF\u7684 Agent \u5E2D\u4F4D\u5DF2\u6EE1\uFF0C\u8BF7\u7B49\u5F85\u8FDB\u884C\u4E2D\u7684\u8BAD\u7EC3\u7ED3\u675F\u540E\u518D\u8BD5";
-var SITE_STORAGE_FULL = "\u5168\u7AD9\u5B58\u50A8\u5DF2\u6EE1";
+var LIVE_MATCHES_FULL = "All training games are in use. Try again when a running game finishes.";
+var LIVE_SEATS_FULL = "All external seats are in use. Try again after a training game finishes.";
+var SITE_STORAGE_FULL = "Site storage is full";
 function statePayloadBytes(data) {
   return new TextEncoder().encode(JSON.stringify(data)).length;
 }
@@ -4277,10 +4280,10 @@ __name(settleWithinLiveCapacity, "settleWithinLiveCapacity");
 
 // ../claw-world-island/src/league/feedback-fixture.ts
 async function prepareFeedbackFixture(d, now) {
-  if (d.namespace !== "feedback-protocol") throw new LeagueError("\u4EC5\u72EC\u7ACB\u534F\u8BAE\u6D4B\u8BD5\u547D\u540D\u7A7A\u95F4", 400);
+  if (d.namespace !== "feedback-protocol") throw new LeagueError("Requires a separate protocol-test namespace", 400);
   const roster = INITIAL_CONFIGS.map((c) => register(d, c, c.name, now)), seasons = [];
   for (const variant of ["without-preview", "with-preview"]) {
-    const title = "\u53CD\u9988\u534F\u8BAE\u6D4B\u8BD5 v1 / " + variant;
+    const title = "Feedback protocol test v1 / " + variant;
     let s = Object.values(d.seasons).find((s2) => s2.title === title);
     if (!s) {
       s = await createSeason(d, { title, scenarioId: "monsoon-v1", execution: "external", provenance: "protocol-test", roundSeconds: 3600, startsAt: new Date(now - 1e3).toISOString(), endsAt: new Date(now + 7 * 864e5).toISOString() }, now);
@@ -4293,23 +4296,23 @@ async function prepareFeedbackFixture(d, now) {
     }
     seasons.push({ seasonId: s.id, variant, stageId: s.stages[0].id, matchId: s.stages[0].matchId, firstStageFinished: s.stages[0].status === "settled" });
   }
-  return { agentId: roster[0].id, seasons, provenance: "protocol-test", notice: "\u4EC5\u5404\u9996\u573A\u8FDE\u901A\u6D4B\u8BD5\uFF0C\u5176\u4F593\u8F6E\u672A\u6267\u884C\uFF1B\u975E\u5B9E\u9645\u6A21\u578B\u6216\u5B8C\u6574\u5B63\u8D5B" };
+  return { agentId: roster[0].id, seasons, provenance: "protocol-test", notice: "Only the first connectivity game in each condition ran. The remaining three stages did not run. This is a protocol fixture." };
 }
 __name(prepareFeedbackFixture, "prepareFeedbackFixture");
 
 // ../claw-world-island/src/league/routes.ts
 function leagueRoutes(training, repositories = { local: new MemoryLeagueRepository("local"), demo: new MemoryLeagueRepository("demo") }, now = Date.now) {
   const app = new Hono3();
-  app.onError((e, c) => e instanceof LeagueError ? c.json({ error: e.message }, e.status) : c.json({ error: "\u8D5B\u5B63\u8BF7\u6C42\u5931\u8D25\uFF0C\u6570\u636E\u672A\u63D0\u4EA4" }, 500));
+  app.onError((e, c) => e instanceof LeagueError ? c.json({ error: e.message }, e.status) : c.json({ error: "Season request failed. No data was submitted." }, 500));
   repositories.external ??= new MemoryLeagueRepository("external");
   for (const ns of ["decision-a", "decision-b", "feedback-protocol"]) repositories[ns] ??= new MemoryLeagueRepository(ns);
   const repo = /* @__PURE__ */ __name((ns) => {
-    if (ns !== "local" && ns !== "demo" && ns !== "external" && !isDecisionNamespace(ns) && ns !== "feedback-protocol") throw new LeagueError("\u547D\u540D\u7A7A\u95F4\u65E0\u6548", 400);
+    if (ns !== "local" && ns !== "demo" && ns !== "external" && !isDecisionNamespace(ns) && ns !== "feedback-protocol") throw new LeagueError("Invalid namespace", 400);
     return repositories[ns];
   }, "repo");
   const config = /* @__PURE__ */ __name((id2, ns) => {
     const c = [...INITIAL_CONFIGS, ...training.read().configs, ...ns === "external" ? Object.values(repositories.external.read().agents).flatMap((a) => a.configHistory) : []].find((c2) => c2.id === id2);
-    if (!c) throw new LeagueError("\u914D\u7F6E\u4E0D\u5B58\u5728", 404);
+    if (!c) throw new LeagueError("Configuration not found", 404);
     return c;
   }, "config");
   const body = /* @__PURE__ */ __name(async (c, keys) => {
@@ -4317,44 +4320,44 @@ function leagueRoutes(training, repositories = { local: new MemoryLeagueReposito
     try {
       b = await c.req.json();
     } catch {
-      throw new LeagueError("\u9700\u8981\u5408\u6CD5JSON\u5BF9\u8C61", 400);
+      throw new LeagueError("A valid JSON object is required", 400);
     }
-    if (!b || typeof b !== "object" || Array.isArray(b)) throw new LeagueError("\u9700\u8981JSON\u5BF9\u8C61", 400);
-    if (Object.keys(b).some((k) => !keys.includes(k))) throw new LeagueError("\u5305\u542B\u4E0D\u5141\u8BB8\u7684\u5F52\u5C5E/\u6BD4\u5206/\u72B6\u6001\u5B57\u6BB5", 400);
+    if (!b || typeof b !== "object" || Array.isArray(b)) throw new LeagueError("A JSON object is required", 400);
+    if (Object.keys(b).some((k) => !keys.includes(k))) throw new LeagueError("Payload contains disallowed ownership, score or state fields", 400);
     return b;
   }, "body");
   app.use("/:ns/*", async (c, next) => {
-    if (isDecisionNamespace(c.req.param("ns") ?? "") && c.req.method !== "GET" && !/\/(prepare|open-next|archive|connections|expire)$/.test(c.req.path) && !(c.req.method === "DELETE" && /\/connections\/[^/]+$/.test(c.req.path))) throw new LeagueError("\u72EC\u7ACB\u6761\u4EF6\u5DF2\u51BB\u7ED3\uFF1B\u7981\u6B62\u6539\u8EAB\u4EFD\u3001\u914D\u7F6E\u3001\u9635\u5BB9\u6216\u53E6\u5F00\u5B63");
+    if (isDecisionNamespace(c.req.param("ns") ?? "") && c.req.method !== "GET" && !/\/(prepare|open-next|archive|connections|expire)$/.test(c.req.path) && !(c.req.method === "DELETE" && /\/connections\/[^/]+$/.test(c.req.path))) throw new LeagueError("This independent condition is frozen. Identity, configuration, lineup and season are locked.");
     await next();
   });
   app.post("/:ns/prepare", async (c) => {
     const b = await body(c, ["text"]);
     if (c.req.param("ns") === "feedback-protocol") {
-      if (b.text !== void 0) throw new LeagueError("\u534F\u8BAEfixture\u4E0D\u63A5\u53D7\u57F9\u517B\u6587\u672C", 400);
+      if (b.text !== void 0) throw new LeagueError("Protocol fixtures do not accept coaching text", 400);
       return c.json(await repo("feedback-protocol").transaction((d) => prepareFeedbackFixture(d, now())), 201);
     }
     return c.json(await repo(c.req.param("ns")).transaction((d) => prepareDecisionTrial(d, b.text, now())), 201);
   });
   app.get("/:ns", (c) => {
     const d = repo(c.req.param("ns")).read();
-    return c.json({ namespace: d.namespace, agents: Object.values(d.agents), seasons: Object.values(d.seasons).map((s) => publicSeason(d, s, now())).reverse(), sourceNotice: d.namespace === "demo" ? "\u89C4\u5219bot\u672C\u5730\u6F14\u793A \xB7 \u5168\u90E8\u6210\u7EE9\u7531\u5B9E\u9645\u6A21\u62DF\u4EA7\u751F" : d.namespace === "external" || isDecisionNamespace(d.namespace) || d.namespace === "feedback-protocol" ? "\u5916\u90E8\u672A\u8BA4\u8BC1\u8BD5\u8FD0\u884C\uFF1Bprotocol-test\u4E0D\u662F\u5B9E\u9645\u6A21\u578B\uFF0Cself-reported-live\u4EC5\u64CD\u4F5C\u8005\u58F0\u660E\uFF0Cnative-runtime-local\u662F\u672C\u5730\u539F\u751F\u8FD0\u884C\u65F6\u6838\u9A8C\u4ECD\u672A\u8BA4\u8BC1" : "\u672C\u5730\u81EA\u5EFA\u89C4\u5219bot\uFF0C\u975E\u516C\u5F00\u7ADE\u6280\u670D\u52A1", externalAgentSupported: d.namespace === "external" || isDecisionNamespace(d.namespace) || d.namespace === "feedback-protocol" });
+    return c.json({ namespace: d.namespace, agents: Object.values(d.agents), seasons: Object.values(d.seasons).map((s) => publicSeason(d, s, now())).reverse(), sourceNotice: d.namespace === "demo" ? "Local rule-bot exhibition · results generated by the simulation" : d.namespace === "external" || isDecisionNamespace(d.namespace) || d.namespace === "feedback-protocol" ? "Unverified external pilot. Protocol-test uses fixtures, self-reported-live is declared by the operator and native-runtime-local checks only a local runtime." : "Locally hosted rule bots for demonstration", externalAgentSupported: d.namespace === "external" || isDecisionNamespace(d.namespace) || d.namespace === "feedback-protocol" });
   });
   app.get("/:ns/agents/:id/decision-career", (c) => {
     const ns = c.req.param("ns");
-    if (!isDecisionNamespace(ns)) throw new LeagueError("\u4EC5\u72EC\u7ACB\u51B3\u7B56\u53EA\u8BFB\u5C65\u5386", 400);
+    if (!isDecisionNamespace(ns)) throw new LeagueError("Independent agents have read-only profiles", 400);
     const d = repo(ns).read(), s = Object.values(d.seasons).find((s2) => s2.decisionTrial && s2.externalAgentIds?.includes(c.req.param("id")));
-    if (!s) throw new LeagueError("\u672C\u6761\u4EF6\u6CA1\u6709\u8BE5\u5916\u90E8\u8EAB\u4EFD", 404);
+    if (!s) throw new LeagueError("That external identity is absent from this condition", 404);
     return c.json(personalResult(d, { seasonId: s.id, agentId: c.req.param("id") }));
   });
   app.get("/:ns/decision-summary", (c) => {
     const ns = c.req.param("ns");
-    if (!isDecisionNamespace(ns)) throw new LeagueError("\u4EC5\u72EC\u7ACB\u51B3\u7B56\u6863\u6848", 400);
+    if (!isDecisionNamespace(ns)) throw new LeagueError("Independent decision archives only", 400);
     const d = repo(ns).read();
-    return c.json({ records: Object.values(d.seasons).filter((s) => s.decisionTrial).map((s) => personalResult(d, { seasonId: s.id, agentId: s.externalAgentIds[0] })), archivalTotals: { conditions: ["decision-a", "decision-b"].filter((ns2) => Object.keys(repo(ns2).read().seasons).length).length, archived: ["decision-a", "decision-b"].flatMap((ns2) => Object.values(repo(ns2).read().seasons)).filter((s) => s.status === "archived").length, acceptedActions: ["decision-a", "decision-b"].flatMap((ns2) => Object.values(repo(ns2).read().matches)).reduce((n, m) => n + (m.bridge?.trace.length ?? 0), 0) }, limitations: "\u6BCF\u6761\u4EF6\u4E00\u4E2A\u6EDA\u52A8\u4F1A\u8BDD\u8DE84\u5C40\uFF1B\u975E8\u5BF9\u72EC\u7ACB\u6837\u672C\uFF0C\u80CC\u666F\u53EF\u80FD\u7EE7\u627F\u7B56\u7565\u5BA1\u8BA1\u6982\u8981\uFF0C\u975E\u76F2\u5316/\u975E\u56E0\u679C\u3002\u5B9E\u9645\u6765\u6E90\u4E3A\u6267\u884C\u8005\u81EA\u62A5\uFF0C\u975EOpenClaw\u539F\u751F\u6216\u72EC\u7ACB\u8BA4\u8BC1\u6A21\u578B\u3002" });
+    return c.json({ records: Object.values(d.seasons).filter((s) => s.decisionTrial).map((s) => personalResult(d, { seasonId: s.id, agentId: s.externalAgentIds[0] })), archivalTotals: { conditions: ["decision-a", "decision-b"].filter((ns2) => Object.keys(repo(ns2).read().seasons).length).length, archived: ["decision-a", "decision-b"].flatMap((ns2) => Object.values(repo(ns2).read().seasons)).filter((s) => s.status === "archived").length, acceptedActions: ["decision-a", "decision-b"].flatMap((ns2) => Object.values(repo(ns2).read().matches)).reduce((n, m) => n + (m.bridge?.trace.length ?? 0), 0) }, limitations: "Each condition uses one rolling session across four games. The eight pairs are not independent. Prior strategy summaries may carry over. This is an unblinded, noncausal pilot with self-reported execution and no independent model or native OpenClaw verification." });
   });
   app.get("/:ns/overall", (c) => {
     const source = c.req.query("source") ?? "rulebot";
-    if (!["rulebot", "protocol-test", "fake", "self-reported-live", "native-runtime-local", "certified"].includes(source)) throw new LeagueError("\u672A\u77E5\u6765\u6E90", 400);
+    if (!["rulebot", "protocol-test", "fake", "self-reported-live", "native-runtime-local", "certified"].includes(source)) throw new LeagueError("Unknown source", 400);
     return c.json(overall(repo(c.req.param("ns")).read(), c.req.query("partition") || void 0, source));
   });
   app.post("/:ns/agents", async (c) => {
@@ -4371,16 +4374,16 @@ function leagueRoutes(training, repositories = { local: new MemoryLeagueReposito
   app.post("/:ns/agents/:id/config", async (c) => {
     const b = await body(c, ["configId"]);
     await repo(c.req.param("ns")).transaction((d) => bindConfig(d, c.req.param("id"), config(b.configId, c.req.param("ns"))));
-    return c.json({ ok: true, note: "\u53EA\u5F71\u54CD\u540E\u7EED\u5F00\u542F\u7684\u65B0\u8F6E\uFF0C\u5DF2\u6709\u914D\u7F6E\u5FEB\u7167\u4E0D\u53D8" });
+    return c.json({ ok: true, note: "Applies when a new stage opens. Existing snapshots are frozen." });
   });
   app.post("/:ns/agents/:id/profile", async (c) => {
     const b = await body(c, ["text"]);
-    if (c.req.param("ns") !== "external" || typeof b.text !== "string" || b.text.length > 4e3) throw new LeagueError("\u4EC5external\u652F\u6301\u72EC\u7ACB\u57F9\u517B\uFF0C\u6587\u672C\u6700\u591A4000\u5B57", 400);
+    if (c.req.param("ns") !== "external" || typeof b.text !== "string" || b.text.length > 4e3) throw new LeagueError("Only external agents support independent coaching. Maximum 4,000 characters.", 400);
     return c.json(await repo("external").transaction((d) => {
       const a = get(d.agents, c.req.param("id"));
       const cfg = { ...a.activeConfig, id: crypto.randomUUID(), text: b.text, name: a.displayName, version: Math.max(...a.configHistory.map((c2) => c2.version)) + 1, createdAt: new Date(now()).toISOString() };
       bindConfig(d, a.id, cfg);
-      return { config: cfg, note: "\u4EC5\u4E0B\u6B21\u5F00\u542F\u7684\u65B0\u8F6E\u751F\u6548\uFF1B\u4E0D\u662F\u6587\u5B57\u5230\u89C4\u5219Bot\u53C2\u6570\u6620\u5C04" };
+      return { config: cfg, note: "Takes effect in the next new stage. The text does not set rule-bot parameters." };
     }), 201);
   });
   app.get("/:ns/agents/:id", (c) => c.json(career(repo(c.req.param("ns")).read(), c.req.param("id"))));
@@ -4393,7 +4396,7 @@ function leagueRoutes(training, repositories = { local: new MemoryLeagueReposito
   });
   app.get("/:ns/seasons/:id", (c) => {
     const d = repo(c.req.param("ns")).read();
-    return c.json(publicSeason(d, get(d.seasons, c.req.param("id"), "\u8D5B\u5B63"), now()));
+    return c.json(publicSeason(d, get(d.seasons, c.req.param("id"), "Season"), now()));
   });
   app.post("/:ns/seasons/:id/enroll", async (c) => {
     const b = await body(c, ["agentId", "control"]);
@@ -4420,16 +4423,16 @@ function leagueRoutes(training, repositories = { local: new MemoryLeagueReposito
   });
   app.get("/:ns/matches/:id", (c) => {
     const d = repo(c.req.param("ns")).read();
-    const m = get(d.matches, c.req.param("id"), "\u8D5B\u5B63\u6BD4\u8D5B");
+    const m = get(d.matches, c.req.param("id"), "Season game");
     return c.json({ ...m, liquidation: invoices(m.state) });
   });
   app.post("/:ns/matches/:id/advance", async (c) => {
     const b = await body(c, ["finish"]);
-    if (b.finish !== void 0 && typeof b.finish !== "boolean") throw new LeagueError("finish\u5FC5\u987B\u5E03\u5C14\u503C", 400);
+    if (b.finish !== void 0 && typeof b.finish !== "boolean") throw new LeagueError("finish must be a boolean", 400);
     return c.json(await repo(c.req.param("ns")).transaction((d) => {
       const m = get(d.matches, c.req.param("id"));
       if (m.bridge) {
-        if (b.finish === true) throw new LeagueError("\u5916\u90E8\u5E2D\u4F4D\u4E0D\u80FDfinish\u901F\u8DD1");
+        if (b.finish === true) throw new LeagueError("External seats cannot fast-forward to the finish");
         return advanceReady(d, m.id, now());
       }
       return advance(d, m.id, now(), b.finish === true);
@@ -4651,28 +4654,28 @@ var bodyLimit = /* @__PURE__ */ __name((options) => {
 function createApp({ repo, feedbackPilots = [], leagueRepositories, operatorSecret, skill, now = Date.now, experimentSummaries = /* @__PURE__ */ __name(async () => [], "experimentSummaries") }) {
   const app = new Hono3();
   const leagues = { local: leagueRepositories?.local ?? new MemoryLeagueRepository("local"), demo: leagueRepositories?.demo ?? new MemoryLeagueRepository("demo"), external: leagueRepositories?.external ?? new MemoryLeagueRepository("external"), "feedback-protocol": leagueRepositories?.["feedback-protocol"] ?? new MemoryLeagueRepository("feedback-protocol"), "decision-a": leagueRepositories?.["decision-a"] ?? new MemoryLeagueRepository("decision-a"), "decision-b": leagueRepositories?.["decision-b"] ?? new MemoryLeagueRepository("decision-b") };
-  app.use("/api/*", bodyLimit({ maxSize: 65536, onError: /* @__PURE__ */ __name((c) => c.json({ error: "\u8BF7\u6C42\u4F53\u8FC7\u5927" }, 413), "onError") }));
+  app.use("/api/*", bodyLimit({ maxSize: 65536, onError: /* @__PURE__ */ __name((c) => c.json({ error: "Request body too large" }, 413), "onError") }));
   app.use("/api/*", async (c, next) => {
     if (c.req.method === "POST") {
       try {
         const b = await c.req.json();
-        if (!b || typeof b !== "object" || Array.isArray(b)) return c.json({ error: "\u8BF7\u6C42\u4F53\u5FC5\u987B\u662F JSON \u5BF9\u8C61" }, 400);
+        if (!b || typeof b !== "object" || Array.isArray(b)) return c.json({ error: "Request body must be a JSON object" }, 400);
       } catch {
-        return c.json({ error: "JSON \u683C\u5F0F\u9519\u8BEF" }, 400);
+        return c.json({ error: "Invalid JSON" }, 400);
       }
     }
     await next();
   });
   app.onError((error, c) => {
-    if (error instanceof SyntaxError) return c.json({ error: "JSON \u683C\u5F0F\u9519\u8BEF" }, 400);
-    return c.json({ error: "\u8BF7\u6C42\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u8F93\u5165\u6216\u672C\u5730\u670D\u52A1\u72B6\u6001" }, 500);
+    if (error instanceof SyntaxError) return c.json({ error: "Invalid JSON" }, 400);
+    return c.json({ error: "Request failed. Check the input and local service status." }, 500);
   });
   app.use("/api/*", async (c, next) => {
     c.header("Cache-Control", "no-store");
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) c.header(k, v);
-    if (Number(c.req.header("content-length") ?? 0) > 65536) return c.json({ error: "\u8BF7\u6C42\u4F53\u8FC7\u5927" }, 413);
+    if (Number(c.req.header("content-length") ?? 0) > 65536) return c.json({ error: "Request body too large" }, 413);
     const origin = c.req.header("origin");
-    if (origin && !/^https?:\/\/(localhost|127\.0\.0\.1)(:5173|:8787)?$/.test(origin)) return c.json({ error: "\u672C\u5730 MVP \u4E0D\u63A5\u53D7\u8DE8\u7AD9\u8BF7\u6C42" }, 403);
+    if (origin && !/^https?:\/\/(localhost|127\.0\.0\.1)(:5173|:8787)?$/.test(origin)) return c.json({ error: "The local prototype accepts same-origin requests only" }, 403);
     await next();
   });
   app.use("/api/*", async (c, next) => {
@@ -4681,31 +4684,31 @@ function createApp({ repo, feedbackPilots = [], leagueRepositories, operatorSecr
     await next();
   });
   app.get("/api/scenarios", (c) => c.json({ scenarios: Object.values(SCENARIOS) }));
-  app.get("/api/health", (c) => c.json({ ok: true, product: "\u5171\u751F\u5C9B", storage: "repository", protocol: "island.v1" }));
+  app.get("/api/health", (c) => c.json({ ok: true, product: "Claw World Island", storage: "repository", protocol: "island.v1" }));
   app.on("GET", ["/api/skill", "/skill.md"], (c) => new Response(skill, { headers: skillHeaders(c.req.query("download") === "1") }));
   app.post("/api/operator/session", (c) => {
-    if (!c.env?.localOperator) return c.json({ error: "\u4EC5\u672C\u5730\u64CD\u4F5C\u53F0\u53EF\u521D\u59CB\u5316\u4F1A\u8BDD" }, 403);
+    if (!c.env?.localOperator) return c.json({ error: "Only the local console can initialize a session" }, 403);
     setCookie(c, "island_operator", operatorSecret, { httpOnly: true, sameSite: "Strict", path: "/api/operator", maxAge: 86400 });
-    return c.json({ ok: true, warning: "\u672C\u5730\u6F14\u793A\u64CD\u4F5C\u53F0\uFF0C\u8BF7\u52FF\u5F00\u653E\u516C\u7F51" });
+    return c.json({ ok: true, warning: "Local demonstration console. Keep it on your device." });
   });
   app.use("/api/operator/*", async (c, next) => {
-    if (getCookie(c, "island_operator") !== operatorSecret) return c.json({ error: "\u64CD\u4F5C\u53F0\u4F1A\u8BDD\u5931\u6548\uFF0C\u8BF7\u5237\u65B0\u9875\u9762" }, 401);
+    if (getCookie(c, "island_operator") !== operatorSecret) return c.json({ error: "Console session expired. Refresh the page." }, 401);
     await next();
   });
   app.post("/api/operator/feedback-single/:mode/stop", async (c) => {
     const mode = c.req.param("mode"), r = feedbackPilots.find((r2) => r2.read()?.mode === mode);
-    if (!r) return c.json({ error: "\u8BD5\u9A8C\u672A\u51C6\u5907" }, 404);
+    if (!r) return c.json({ error: "Pilot not ready" }, 404);
     const b = await c.req.json();
-    if (Object.keys(b).some((k) => k !== "reason") || !["timeout", "withdrawal", "revoke"].includes(b.reason)) return c.json({ error: "\u9700\u8981\u663E\u5F0F\u539F\u56E0" }, 400);
+    if (Object.keys(b).some((k) => k !== "reason") || !["timeout", "withdrawal", "revoke"].includes(b.reason)) return c.json({ error: "An explicit reason is required" }, 400);
     return r.transaction((d) => {
-      if (b.reason === "timeout" && now() < Date.parse(d.deadline)) return c.json({ error: "\u5C1A\u672A\u622A\u6B62" }, 409);
+      if (b.reason === "timeout" && now() < Date.parse(d.deadline)) return c.json({ error: "The deadline has not passed" }, 409);
       if (d.state.status === "running" && !d.failure) d.failure = b.reason;
       if (b.reason === "revoke") d.revoked = true;
       return c.json({ ok: true, alreadyEnded: d.state.status !== "running", failure: d.failure ?? null });
     });
   });
   app.route("/api/operator/league", leagueRoutes(repo, leagues, now));
-  app.get("/api/operator/experiments", async (c) => c.json({ records: await experimentSummaries(), adapterState: "not-connected", notice: "\u6765\u6E90\u7531\u64CD\u4F5C\u8005\u58F0\u660E\uFF0C\u672A\u7ECF\u72EC\u7ACB\u9A8C\u8BC1\uFF1B\u89C4\u5219\u548Cfake\u7ED3\u679C\u4E0D\u662F\u4EBA\u683C\u8BC1\u636E\u3002" }));
+  app.get("/api/operator/experiments", async (c) => c.json({ records: await experimentSummaries(), adapterState: "not-connected", notice: "Sources are self-reported. Rule-bot and fixture outcomes do not establish personality effects." }));
   const DEFAULT_ROUND_SECONDS2 = 60;
   const deadlineAt2 = /* @__PURE__ */ __name((seconds) => new Date(now() + seconds * 1e3).toISOString(), "deadlineAt");
   const roundSecondsOf2 = /* @__PURE__ */ __name((m) => m.roundSeconds ?? DEFAULT_ROUND_SECONDS2, "roundSecondsOf");
@@ -4725,7 +4728,7 @@ function createApp({ repo, feedbackPilots = [], leagueRepositories, operatorSecr
   app.get("/api/operator/configs", (c) => c.json({ configs: [...INITIAL_CONFIGS, ...repo.read().configs] }));
   app.post("/api/operator/configs", async (c) => {
     const b = await c.req.json();
-    if (typeof b.name !== "string" || !b.name.trim() || b.name.length > 20 || typeof b.text !== "string" || b.text.length > 4e3 || !Object.keys(STRATEGIES).includes(b.strategy)) return c.json({ error: "\u540D\u79F0 1\u201320 \u5B57\u3001\u57F9\u517B\u6587\u672C\u6700\u591A 4000 \u5B57\uFF0C\u5E76\u9009\u62E9\u6709\u6548\u6F14\u793A\u7B56\u7565" }, 400);
+    if (typeof b.name !== "string" || !b.name.trim() || b.name.length > 20 || typeof b.text !== "string" || b.text.length > 4e3 || !Object.keys(STRATEGIES).includes(b.strategy)) return c.json({ error: "Use a name of 1–20 characters, coaching text of up to 4,000 characters and a valid demonstration strategy." }, 400);
     const config = { id: crypto.randomUUID(), name: b.name.trim(), text: b.text, strategy: b.strategy, version: Math.max(1, ...repo.read().configs.filter((x) => x.name === b.name.trim()).map((x) => x.version), ...INITIAL_CONFIGS.filter((x) => x.name === b.name.trim()).map((x) => x.version)) + 1, createdAt: new Date(now()).toISOString() };
     await repo.transaction((d) => {
       d.configs.push(config);
@@ -4734,15 +4737,15 @@ function createApp({ repo, feedbackPilots = [], leagueRepositories, operatorSecr
   });
   app.post("/api/operator/matches", async (c) => {
     const b = await c.req.json();
-    if (typeof b.seed !== "string" || !b.seed.trim() || b.seed.length > 80) return c.json({ error: "\u79CD\u5B50\u9700\u4E3A 1\u201380 \u4E2A\u5B57\u7B26" }, 400);
-    if (b.mode !== void 0 && !["demo", "external"].includes(b.mode)) return c.json({ error: "\u65E0\u6548\u6BD4\u8D5B\u6A21\u5F0F" }, 400);
+    if (typeof b.seed !== "string" || !b.seed.trim() || b.seed.length > 80) return c.json({ error: "Use a seed of 1–80 characters" }, 400);
+    if (b.mode !== void 0 && !["demo", "external"].includes(b.mode)) return c.json({ error: "Invalid game mode" }, 400);
     const all = [...INITIAL_CONFIGS, ...repo.read().configs];
     const configs = b.configIds ? Array.isArray(b.configIds) && b.configIds.length === 4 ? b.configIds.map((id2) => all.find((c2) => c2.id === id2)) : [] : INITIAL_CONFIGS;
-    if (configs.length !== 4 || configs.some((c2) => !c2)) return c.json({ error: "\u9700\u8981\u56DB\u4E2A\u5DF2\u4FDD\u5B58\u7684\u914D\u7F6E\u7248\u672C" }, 400);
+    if (configs.length !== 4 || configs.some((c2) => !c2)) return c.json({ error: "Four saved configuration versions are required" }, 400);
     const externalIds = b.mode === "external" ? b.externalIds ?? ["a"] : [];
-    if (!Array.isArray(externalIds) || externalIds.length > 4 || b.mode === "external" && externalIds.length === 0 || new Set(externalIds).size !== externalIds.length || externalIds.some((id2) => !["a", "b", "c", "d"].includes(id2))) return c.json({ error: "\u65E0\u6548\u7684\u5916\u90E8 Agent \u69FD\u4F4D" }, 400);
-    if (b.scenarioId !== void 0 && (typeof b.scenarioId !== "string" || !Object.hasOwn(SCENARIOS, b.scenarioId))) return c.json({ error: "\u672A\u77E5\u6216\u672A\u516C\u5F00\u7684\u573A\u666F\u7248\u672C" }, 400);
-    if (b.roundSeconds !== void 0 && (!Number.isInteger(b.roundSeconds) || b.roundSeconds < 1 || b.roundSeconds > 86400)) return c.json({ error: "\u56DE\u5408\u7A97\u53E3\u65E0\u6548" }, 400);
+    if (!Array.isArray(externalIds) || externalIds.length > 4 || b.mode === "external" && externalIds.length === 0 || new Set(externalIds).size !== externalIds.length || externalIds.some((id2) => !["a", "b", "c", "d"].includes(id2))) return c.json({ error: "Invalid external agent seat" }, 400);
+    if (b.scenarioId !== void 0 && (typeof b.scenarioId !== "string" || !Object.hasOwn(SCENARIOS, b.scenarioId))) return c.json({ error: "Unknown or unpublished scenario version" }, 400);
+    if (b.roundSeconds !== void 0 && (!Number.isInteger(b.roundSeconds) || b.roundSeconds < 1 || b.roundSeconds > 86400)) return c.json({ error: "Invalid turn window" }, 400);
     const state = createGame2(b.seed, configs, b.scenarioId ?? "classic-v1");
     const m = { id: crypto.randomUUID(), initial: structuredClone(state), state, mode: b.mode === "external" ? "external" : "demo", externalIds, pending: {}, receipts: {}, deadline: deadlineAt2(b.roundSeconds ?? DEFAULT_ROUND_SECONDS2), createdAt: new Date(now()).toISOString(), ...Number.isInteger(b.roundSeconds) ? { roundSeconds: b.roundSeconds } : {} };
     const added = await repo.transaction((d) => {
@@ -4759,35 +4762,35 @@ function createApp({ repo, feedbackPilots = [], leagueRepositories, operatorSecr
   app.get("/api/operator/matches", (c) => c.json({ matches: Object.values(repo.read().matches).map(view).reverse() }));
   app.get("/api/operator/matches/:id", (c) => {
     const m = repo.read().matches[c.req.param("id")];
-    return m ? c.json(view(m)) : c.json({ error: "\u6BD4\u8D5B\u4E0D\u5B58\u5728" }, 404);
+    return m ? c.json(view(m)) : c.json({ error: "Game not found" }, 404);
   });
   app.post("/api/operator/matches/:id/advance", async (c) => {
     const b = await c.req.json();
     return repo.transaction((d) => {
       const m = d.matches[c.req.param("id")];
-      if (!m) return c.json({ error: "\u6BD4\u8D5B\u4E0D\u5B58\u5728" }, 404);
-      if (m.state.status !== "running") return c.json({ error: "\u6BD4\u8D5B\u5DF2\u7ECF\u7ED3\u675F" }, 409);
+      if (!m) return c.json({ error: "Game not found" }, 404);
+      if (m.state.status !== "running") return c.json({ error: "This game has already ended" }, 409);
       const outcome = settleWithinLiveCapacity(d, m, now(), () => settle2(m, b.force === true));
       if (!outcome.ok) return c.json({ error: outcome.error }, outcome.status);
-      if (!outcome.settled) return c.json({ error: "\u7B49\u5F85\u5916\u90E8 Agent \u63D0\u4EA4\uFF1B\u53EF\u5728\u622A\u6B62\u540E\u63A8\u8FDB\uFF0C\u6216\u660E\u786E\u9009\u62E9\u5F3A\u5236\u7ED3\u7B97" }, 409);
+      if (!outcome.settled) return c.json({ error: "Waiting for external agents. Advance after the deadline or explicitly force resolution." }, 409);
       return c.json(view(m));
     });
   });
   app.get("/api/operator/matches/:id/liquidation", (c) => {
     const m = repo.read().matches[c.req.param("id")];
-    return m ? c.json({ items: invoices(m.state) }) : c.json({ error: "\u6BD4\u8D5B\u4E0D\u5B58\u5728" }, 404);
+    return m ? c.json({ items: invoices(m.state) }) : c.json({ error: "Game not found" }, 404);
   });
   app.get("/api/operator/matches/:id/export", (c) => {
     const m = repo.read().matches[c.req.param("id")];
-    if (!m) return c.json({ error: "\u6BD4\u8D5B\u4E0D\u5B58\u5728" }, 404);
+    if (!m) return c.json({ error: "Game not found" }, 404);
     c.header("Content-Disposition", `attachment; filename="island-${m.id}.json"`);
-    return c.json({ format: "island-replay.v1", initial: m.initial, history: m.state.history, final: m.state, source: m.mode === "demo" ? "explicit-rule-strategies" : "mixed-external-agent", warning: "\u89C4\u5219\u7B56\u7565\u4E0D\u4EE3\u8868\u771F\u5B9E\u4EBA\u683C\u6548\u679C\uFF1B\u914D\u7F6E\u6587\u672C\u53EF\u80FD\u542B\u79C1\u4EBA\u5185\u5BB9\uFF0C\u8BF7\u5BA1\u9605\u540E\u5206\u4EAB" });
+    return c.json({ format: "island-replay.v1", initial: m.initial, history: m.state.history, final: m.state, source: m.mode === "demo" ? "explicit-rule-strategies" : "mixed-external-agent", warning: "Rule-bot strategies do not establish personality effects. Review configuration text for private information before sharing." });
   });
   app.post("/api/operator/matches/:id/connections", async (c) => {
     const b = await c.req.json();
     const issued = await repo.transaction(async (d) => {
       const m = d.matches[c.req.param("id")];
-      if (!m) return { ok: false, status: 404, error: "\u6BD4\u8D5B\u4E0D\u5B58\u5728" };
+      if (!m) return { ok: false, status: 404, error: "Game not found" };
       if (typeof b.agentId === "string") {
         const seats = checkLiveSeatCapacity(d, now(), { matchId: m.id, agentId: b.agentId });
         if (!seats.ok) return seats;
@@ -4795,7 +4798,7 @@ function createApp({ repo, feedbackPilots = [], leagueRepositories, operatorSecr
       return issueConnection(d, m, b.agentId);
     });
     if (!issued.ok) return c.json({ error: issued.error }, issued.status);
-    return c.json({ token: issued.token, agentId: issued.agentId, matchId: issued.matchId, warning: "\u4EC5\u663E\u793A\u4E00\u6B21\uFF0C\u8BF7\u4FDD\u5B58\u5728\u73AF\u5883\u53D8\u91CF\uFF0C\u4E0D\u8981\u53D1\u7ED9\u6A21\u578B\u6216\u653E\u5165 Skill" }, 201);
+    return c.json({ token: issued.token, agentId: issued.agentId, matchId: issued.matchId, warning: "Shown once. Store the credential privately and keep it out of model inputs and skill files." }, 201);
   });
   app.delete("/api/operator/matches/:id/connections/:agentId", async (c) => {
     await repo.transaction((d) => {
@@ -4805,7 +4808,7 @@ function createApp({ repo, feedbackPilots = [], leagueRepositories, operatorSecr
   });
   app.post("/api/training/agent/enroll", async c => {
     const identity = agentKey(c.req.header("authorization"));
-    if (!identity) return c.json({ error: "缺少 Agent 身份密钥。" }, 401);
+    if (!identity) return c.json({ error: "Missing agent identity key." }, 401);
     const b = await c.req.json().catch(() => null);
     const result = await repo.transaction(data => acceptTrainingInvite(data, b?.invitation, identity, operatorSecret, now()));
     if (!result.ok) return c.json({ error: result.error }, result.status);
@@ -4825,31 +4828,31 @@ function createApp({ repo, feedbackPilots = [], leagueRepositories, operatorSecr
   const agentView = /* @__PURE__ */ __name((m, id2) => ({ matchId: m.id, seq: m.state.round, deadline: m.deadline, remainingSeconds: remainingSeconds(m.deadline, now()), submitted: !!m.pending[id2], observation: observe2(m.state, id2) }), "agentView");
   app.get("/api/agent/preview", async (c) => {
     const connection = await auth(c.req.header("authorization"));
-    if (!connection) return c.json({ error: "\u53C2\u8D5B\u8FDE\u63A5\u65E0\u6548\u6216\u5DF2\u64A4\u9500" }, 401);
-    if (new URL(c.req.url).search) return c.json({ error: "\u9884\u89C8\u4E0D\u63A5\u53D7\u5176\u4ED6\u8EAB\u4EFD\u6216\u573A\u6B21\u53C2\u6570" }, 400);
+    if (!connection) return c.json({ error: "Invalid or revoked entry credential" }, 401);
+    if (new URL(c.req.url).search) return c.json({ error: "Preview rejects other identity or game parameters" }, 400);
     const m = repo.read().matches[connection.matchId];
-    if (!m) return c.json({ error: "\u6BD4\u8D5B\u4E0D\u5B58\u5728" }, 404);
+    if (!m) return c.json({ error: "Game not found" }, 404);
     return c.json({ protocol: "island.agent-preview.v1", matchId: m.id, seq: m.state.round, preview: actionPreview(observe2(m.state, connection.agentId)) });
   });
   app.get("/api/agent/observe", async (c) => {
     const connection = await auth(c.req.header("authorization"));
-    if (!connection) return c.json({ error: "\u53C2\u8D5B\u8FDE\u63A5\u65E0\u6548\u6216\u5DF2\u64A4\u9500" }, 401);
+    if (!connection) return c.json({ error: "Invalid or revoked entry credential" }, 401);
     const after = Number(c.req.query("after") ?? 0), wait = Math.min(15, Math.max(0, Number(c.req.query("wait") ?? 0) || 0));
     const until = Date.now() + wait * 1e3;
     let m;
     do {
       const current = repo.read().matches[connection.matchId];
-      if (!current) return c.json({ error: "\u6BD4\u8D5B\u4E0D\u5B58\u5728" }, 404);
+      if (!current) return c.json({ error: "Game not found" }, 404);
       if (current.state.status === "running" && now() >= Date.parse(current.deadline)) {
         const outcome = await repo.transaction((d) => {
           const target = d.matches[connection.matchId];
-          if (!target) return { ok: false, status: 404, error: "\u6BD4\u8D5B\u4E0D\u5B58\u5728" };
+          if (!target) return { ok: false, status: 404, error: "Game not found" };
           return settleWithinLiveCapacity(d, target, now(), () => settle2(target));
         });
         if (!outcome.ok) return c.json({ error: outcome.error }, outcome.status);
       }
       m = repo.read().matches[connection.matchId];
-      if (!m) return c.json({ error: "\u6BD4\u8D5B\u4E0D\u5B58\u5728" }, 404);
+      if (!m) return c.json({ error: "Game not found" }, 404);
       if (m.state.round !== after || m.state.status !== "running" || Date.now() >= until) break;
       await new Promise((r) => setTimeout(r, 250));
     } while (true);
@@ -4857,26 +4860,26 @@ function createApp({ repo, feedbackPilots = [], leagueRepositories, operatorSecr
   });
   app.post("/api/agent/action", async (c) => {
     const connection = await auth(c.req.header("authorization"));
-    if (!connection) return c.json({ error: "\u53C2\u8D5B\u8FDE\u63A5\u65E0\u6548\u6216\u5DF2\u64A4\u9500" }, 401);
+    if (!connection) return c.json({ error: "Invalid or revoked entry credential" }, 401);
     const b = await c.req.json();
-    if (typeof b.idempotencyKey !== "string" || b.idempotencyKey.length < 1 || b.idempotencyKey.length > 120 || typeof b.reasonSummary !== "string" || b.reasonSummary.length > 240 || !Number.isSafeInteger(b.seq) || b.matchId !== connection.matchId) return c.json({ error: "\u9700\u8981\u5339\u914D\u7684 matchId\u3001\u6574\u6570 seq\u3001\u5E42\u7B49\u952E\u53CA\u4E0D\u8D85\u8FC7 240 \u5B57\u7684\u7406\u7531\u6458\u8981" }, 400);
+    if (typeof b.idempotencyKey !== "string" || b.idempotencyKey.length < 1 || b.idempotencyKey.length > 120 || typeof b.reasonSummary !== "string" || b.reasonSummary.length > 240 || !Number.isSafeInteger(b.seq) || b.matchId !== connection.matchId) return c.json({ error: "Supply the matching matchId, integer seq, idempotency key and a public reason of up to 240 characters" }, 400);
     const fingerprint = JSON.stringify({ seq: b.seq, action: b.action, reasonSummary: b.reasonSummary });
     return repo.transaction((d) => {
       const m = d.matches[connection.matchId];
       const key = `${connection.agentId}:${b.idempotencyKey}`;
       const receipt = m.receipts[key];
       if (receipt) {
-        if (receipt.fingerprint !== fingerprint) return c.json({ error: "\u540C\u4E00\u5E42\u7B49\u952E\u4E0D\u80FD\u63D0\u4EA4\u4E0D\u540C\u5185\u5BB9" }, 409);
+        if (receipt.fingerprint !== fingerprint) return c.json({ error: "An idempotency key cannot be reused with different content" }, 409);
         return c.json({ accepted: true, duplicate: true, acceptedSeq: receipt.round, ...agentView(m, connection.agentId) });
       }
-      if (m.state.status !== "running") return c.json({ error: "\u6BD4\u8D5B\u5DF2\u7ECF\u7ED3\u675F" }, 409);
+      if (m.state.status !== "running") return c.json({ error: "This game has already ended" }, 409);
       if (now() >= Date.parse(m.deadline)) {
         const late = settleWithinLiveCapacity(d, m, now(), () => settle2(m));
         if (!late.ok) return c.json({ error: late.error }, late.status);
-        return c.json({ error: "\u8BE5\u56DE\u5408\u5DF2\u622A\u6B62\uFF0C\u8BF7\u91CD\u65B0\u89C2\u5BDF" }, 409);
+        return c.json({ error: "The turn deadline passed. Observe again." }, 409);
       }
-      if (b.seq !== m.state.round) return c.json({ error: "\u52A8\u4F5C\u5E8F\u53F7\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u91CD\u65B0\u89C2\u5BDF" }, 409);
-      if (m.pending[connection.agentId]) return c.json({ error: "\u672C\u56DE\u5408\u5DF2\u9501\u5B9A\u52A8\u4F5C" }, 409);
+      if (b.seq !== m.state.round) return c.json({ error: "The turn number has changed. Observe again." }, 409);
+      if (m.pending[connection.agentId]) return c.json({ error: "This turn already has a locked move" }, 409);
       const error = validateAction(m.state, connection.agentId, b.action);
       if (error) return c.json({ error }, 400);
       m.pending[connection.agentId] = { action: b.action, reasonSummary: b.reasonSummary, key: b.idempotencyKey };
@@ -4886,7 +4889,7 @@ function createApp({ repo, feedbackPilots = [], leagueRepositories, operatorSecr
       return c.json({ accepted: true, duplicate: false, acceptedSeq: b.seq, ...agentView(m, connection.agentId) });
     });
   });
-  app.notFound((c) => c.json({ error: "\u63A5\u53E3\u4E0D\u5B58\u5728" }, 404));
+  app.notFound((c) => c.json({ error: "Endpoint not found" }, 404));
   return app;
 }
 __name(createApp, "createApp");
@@ -4912,16 +4915,16 @@ __name(cookieValue, "cookieValue");
 function createUserApp(options) {
   const now = options.now ?? Date.now;
   const app = new Hono3();
-  app.use("/api/*", bodyLimit({ maxSize: 65536, onError: /* @__PURE__ */ __name((c) => c.json({ error: "\u8BF7\u6C42\u4F53\u8FC7\u5927" }, 413), "onError") }));
+  app.use("/api/*", bodyLimit({ maxSize: 65536, onError: /* @__PURE__ */ __name((c) => c.json({ error: "Request body too large" }, 413), "onError") }));
   app.use("/api/*", async (c, next) => {
     c.header("Cache-Control", "no-store");
     c.header("X-Content-Type-Options", "nosniff");
     if (c.req.method === "POST") {
       try {
         const b = await c.req.json();
-        if (!b || typeof b !== "object" || Array.isArray(b)) return c.json({ error: "\u8BF7\u6C42\u4F53\u5FC5\u987B\u662F JSON \u5BF9\u8C61" }, 400);
+        if (!b || typeof b !== "object" || Array.isArray(b)) return c.json({ error: "Request body must be a JSON object" }, 400);
       } catch {
-        return c.json({ error: "JSON \u683C\u5F0F\u9519\u8BEF" }, 400);
+        return c.json({ error: "Invalid JSON" }, 400);
       }
     }
     await next();
@@ -4994,9 +4997,9 @@ function createUserApp(options) {
       const path = c.req.path;
       if (path === "/api/user/matches" && c.req.method === "GET") return c.json({ matches: [] });
       if (path === "/api/user/matches" && c.req.method === "POST") {
-        return c.json({ error: "请允许此站点保存浏览器数据，再创建训练局。", code: "browser_required" }, 428);
+        return c.json({ error: "Allow this site to store browser data before creating a training game.", code: "browser_required" }, 428);
       }
-      if (path !== "/api/user/configs") return c.json({ error: "比赛不存在" }, 404);
+      if (path !== "/api/user/configs") return c.json({ error: "Game not found" }, 404);
     }
     c.set("userId", owner);
     await next();
@@ -5008,7 +5011,7 @@ function createUserApp(options) {
     const created = await options.repo.transaction((data) => {
       const accounts = ensureAccounts(data);
       if (ownedMatchIds(accounts, userId).length >= MAX_USER_MATCHES) {
-        return { ok: false, status: 400, error: "\u5DF2\u8FBE\u5230\u4E2A\u4EBA\u8BAD\u7EC3\u5C40\u6570\u91CF\u4E0A\u9650" };
+        return { ok: false, status: 400, error: "Your training game limit has been reached" };
       }
       const cap = checkLiveMatchCapacity(data, now());
       if (!cap.ok) return cap;
@@ -5055,23 +5058,23 @@ function createUserApp(options) {
   app.get("/api/user/matches/:id/seat-status", (c) => {
     const data = options.repo.read();
     const id = c.req.param("id");
-    if (ensureAccounts(data).matchOwners[id] !== c.get("userId") || !data.matches[id]) return c.json({ error: "比赛不存在" }, 404);
+    if (ensureAccounts(data).matchOwners[id] !== c.get("userId") || !data.matches[id]) return c.json({ error: "Game not found" }, 404);
     const match = data.matches[id];
     return c.json({ id, status: match.state.status, seats: seatProgress(data, match) });
   });
   app.get("/api/user/matches/:id", (c) => {
     const match2 = ownedMatch(c.get("userId"), c.req.param("id"));
-    return match2 ? c.json(viewMatch(match2)) : c.json({ error: "\u6BD4\u8D5B\u4E0D\u5B58\u5728" }, 404);
+    return match2 ? c.json(viewMatch(match2)) : c.json({ error: "Game not found" }, 404);
   });
   app.get("/api/user/matches/:id/export", (c) => {
     const match2 = ownedMatch(c.get("userId"), c.req.param("id"));
-    if (!match2) return c.json({ error: "\u6BD4\u8D5B\u4E0D\u5B58\u5728" }, 404);
+    if (!match2) return c.json({ error: "Game not found" }, 404);
     c.header("Content-Disposition", `attachment; filename="island-${match2.id}.json"`);
     return c.json(replayExport(match2));
   });
   app.get("/api/user/matches/:id/liquidation", (c) => {
     const match2 = ownedMatch(c.get("userId"), c.req.param("id"));
-    return match2 ? c.json({ items: invoices(match2.state) }) : c.json({ error: "\u6BD4\u8D5B\u4E0D\u5B58\u5728" }, 404);
+    return match2 ? c.json({ items: invoices(match2.state) }) : c.json({ error: "Game not found" }, 404);
   });
   app.delete("/api/user/matches/:id", async (c) => {
     const userId = c.get("userId");
@@ -5085,12 +5088,12 @@ function createUserApp(options) {
     const issued = await options.repo.transaction(async (data) => {
       const accounts = ensureAccounts(data);
       const id2 = c.req.param("id");
-      if (accounts.matchOwners[id2] !== userId) return { ok: false, status: 404, error: "\u6BD4\u8D5B\u4E0D\u5B58\u5728" };
+      if (accounts.matchOwners[id2] !== userId) return { ok: false, status: 404, error: "Game not found" };
       const match2 = data.matches[id2];
-      if (!match2) return { ok: false, status: 404, error: "\u6BD4\u8D5B\u4E0D\u5B58\u5728" };
+      if (!match2) return { ok: false, status: 404, error: "Game not found" };
       if (typeof body.agentId === "string") {
         if (body.replaceExisting === false && data.connections.some((row) => row.matchId === id2 && row.agentId === body.agentId && !row.revoked)) {
-          return { ok: false, status: 409, error: "该席位已签发。请刷新状态后再决定是否重新签发。" };
+          return { ok: false, status: 409, error: "This seat already has a credential. Refresh before reissuing it." };
         }
         const seats = checkLiveSeatCapacity(data, now(), { matchId: match2.id, agentId: body.agentId });
         if (!seats.ok) return seats;
@@ -5104,7 +5107,7 @@ function createUserApp(options) {
       token: issued.token,
       agentId: issued.agentId,
       matchId: issued.matchId,
-      warning: "\u4EC5\u663E\u793A\u4E00\u6B21\uFF0C\u8BF7\u4FDD\u5B58\u5728\u672C\u5730\u51ED\u636E\u6587\u4EF6\uFF0C\u4E0D\u8981\u53D1\u7ED9\u6A21\u578B\u6216\u653E\u5165 Skill"
+      warning: "Shown once. Store the credential in a private local file. Keep it out of model inputs and skill files."
     }, 201);
   });
   app.delete("/api/user/matches/:id/connections/:agentId", async (c) => {
@@ -5116,15 +5119,15 @@ function createUserApp(options) {
       revokeConnection(data, id2, c.req.param("agentId"));
       return true;
     });
-    return result ? c.json({ ok: true }) : c.json({ error: "\u6BD4\u8D5B\u4E0D\u5B58\u5728" }, 404);
+    return result ? c.json({ ok: true }) : c.json({ error: "Game not found" }, 404);
   });
-  app.notFound((c) => c.json({ error: "\u63A5\u53E3\u4E0D\u5B58\u5728" }, 404));
+  app.notFound((c) => c.json({ error: "Endpoint not found" }, 404));
   return app;
 }
 __name(createUserApp, "createUserApp");
 
 // ../claw-world-island/src/api/cloud-app.ts
-var CLOUD_OPERATOR_SESSION_WARNING = "\u8FD9\u662F\u5DF2\u9274\u6743\u7684\u516C\u7F51\u6D4B\u8BD5\u7248\u64CD\u4F5C\u53F0\uFF0C\u4E0D\u662F\u6B63\u5F0F\u5B8C\u6574\u8D5B\u5B63\u4E0A\u7EBF\u3002\u987B\u6301\u6709\u7BA1\u7406\u4EE4\u724C\uFF1B\u8D5B\u5B63\u5199\u5165\u3001experiments \u4E0E feedback-single \u672A\u5F00\u653E\u3002\u6B64\u63D0\u793A\u4E0D\u662F\u53D6\u6D88\u9274\u6743\u7684\u7406\u7531\u3002";
+var CLOUD_OPERATOR_SESSION_WARNING = "Authenticated trial administration console. An admin token is required. Season writes, experiments and feedback-single are disabled on this console.";
 function json(data, status, https = false) {
   const headers = new Headers({
     "content-type": "application/json; charset=utf-8",
@@ -5208,7 +5211,7 @@ function createCloudApp(options) {
     if (!islandPath) return inner.fetch(request);
     const origin = request.headers.get("origin") ?? void 0;
     if (!originAllowed({ deployment: "cloud", origin, requestUrl: request.url, allowedOrigins: options.allowedOrigins })) {
-      return json({ error: "\u6765\u6E90\u4E0D\u88AB\u5141\u8BB8" }, 403, url.protocol === "https:");
+      return json({ error: "Origin not allowed" }, 403, url.protocol === "https:");
     }
     const key = rateLimitKey({
       authorization: request.headers.get("authorization") ?? void 0,
@@ -5216,11 +5219,11 @@ function createCloudApp(options) {
       connectingIp: options.connectingIp?.(request) ?? ""
     });
     const allowed = limiterSafe2(() => limiter.allow(key));
-    if (!allowed.ok) return json({ error: "\u670D\u52A1\u6682\u65F6\u4E0D\u53EF\u7528" }, 503, url.protocol === "https:");
+    if (!allowed.ok) return json({ error: "Service temporarily unavailable" }, 503, url.protocol === "https:");
     if (!allowed.value) {
       const retry = limiterSafe2(() => limiter.retryAfterSeconds(key));
       const retryAfter = String((retry.ok ? retry.value : 0) || 1);
-      const denied = json({ error: "\u8BF7\u6C42\u8FC7\u4E8E\u9891\u7E41" }, 429, url.protocol === "https:");
+      const denied = json({ error: "Too many requests" }, 429, url.protocol === "https:");
       const headers = new Headers(denied.headers);
       headers.set("Retry-After", retryAfter);
       return new Response(denied.body, { status: 429, headers });
@@ -5229,11 +5232,11 @@ function createCloudApp(options) {
       return json(CLOUD_SLICE_UNAVAILABLE, 501, url.protocol === "https:");
     }
     if (path === "/api/auth" || path.startsWith("/api/auth/")) {
-      return json({ error: "此接口已停用" }, 410, url.protocol === "https:");
+      return json({ error: "This endpoint has been retired" }, 410, url.protocol === "https:");
     }
     if (path === "/api/user" || path.startsWith("/api/user/")) {
       const mutating = request.method !== "GET" && request.method !== "HEAD" && request.method !== "OPTIONS";
-      if (mutating && !origin) return json({ error: "\u6765\u6E90\u4E0D\u88AB\u5141\u8BB8" }, 403, url.protocol === "https:");
+      if (mutating && !origin) return json({ error: "Origin not allowed" }, 403, url.protocol === "https:");
       return cloudReply(await users.fetch(request, {
         secureCookies: url.protocol === "https:"
       }), url);
@@ -5253,14 +5256,14 @@ function createCloudApp(options) {
         authorization: request.headers.get("authorization") ?? void 0,
         operatorBearer: options.operatorBearer
       });
-      if (!bearerOk && !cookieOk) return json({ error: "\u64CD\u4F5C\u53F0\u672A\u6388\u6743" }, 403, url.protocol === "https:");
-      if (!options.storageSnapshot) return json({ error: "\u5F53\u524D\u8FD0\u884C\u65F6\u672A\u63D0\u4F9B\u5B58\u50A8\u5FEB\u7167", code: "snapshot_unavailable" }, 501, url.protocol === "https:");
+      if (!bearerOk && !cookieOk) return json({ error: "Console access denied" }, 403, url.protocol === "https:");
+      if (!options.storageSnapshot) return json({ error: "This runtime did not provide a storage snapshot", code: "snapshot_unavailable" }, 501, url.protocol === "https:");
       const snapshot = await options.storageSnapshot();
       return json(snapshot, 200, url.protocol === "https:");
     }
     if (path === "/api/operator/session" && request.method === "POST") {
-      if (!options.operatorBearer) return json({ error: "\u8FDC\u7A0B\u64CD\u4F5C\u53F0\u672A\u914D\u7F6E" }, 403, url.protocol === "https:");
-      if (!bearerOk) return json({ error: "\u64CD\u4F5C\u53F0\u672A\u6388\u6743" }, 403, url.protocol === "https:");
+      if (!options.operatorBearer) return json({ error: "Remote console is not configured" }, 403, url.protocol === "https:");
+      if (!bearerOk) return json({ error: "Console access denied" }, 403, url.protocol === "https:");
       const forwarded2 = withOriginAndCookie(request, "http://127.0.0.1:8787");
       return withCloudSessionWarning(cloudReply(await inner.fetch(forwarded2, { localOperator: true }), url));
     }
@@ -5445,7 +5448,13 @@ var PersistentRepository = class extends MemoryRepository {
   }
   async restore() {
     const loaded = await this.adapter.load();
-    if (loaded && loaded.matches && loaded.configs && loaded.connections) this.data = loaded;
+    if (loaded && loaded.matches && loaded.configs && loaded.connections) {
+      for (const match of Object.values(loaded.matches)) {
+        match.initial = restoreWorld(match.initial);
+        match.state = restoreWorld(match.state);
+      }
+      this.data = loaded;
+    }
   }
   async persist(data) {
     await this.adapter.save(data, this.data);
@@ -5739,6 +5748,8 @@ var IslandDurableObject = class extends DurableObject {
 var index_default = {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const canonical = redirectLegacyEnglish(request, url);
+    if (canonical) return canonical;
     if (url.pathname === "/api" || url.pathname.startsWith("/api/") || url.pathname === "/skill.md") {
       const name = env.ISLAND_INSTANCE?.trim() || "test";
       const stub = env.ISLAND.getByName(url.pathname.startsWith("/api/competition/") ? name + ":official-weekly-v1" : name);

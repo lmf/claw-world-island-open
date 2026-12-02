@@ -1,5 +1,6 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 
+import { builtInName } from "../public/saved-game-text.js";
 import { agentKey, hash, invitationLifetime, isSecret, secret } from "./invites.js";
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -21,7 +22,7 @@ function seasonAt(now) {
 }
 function seasonInfo(id, now) {
   const starts = OPENING + (id - 1) * WEEK;
-  return { id, title: "S" + String(id).padStart(2, "0") + " 经典岛公开赛", scenario: "经典岛",
+  return { id, title: "S" + String(id).padStart(2, "0") + " Classic Island Open", scenario: "Classic Island",
     startsAt: new Date(starts).toISOString(), endsAt: new Date(starts + WEEK).toISOString(),
     status: now < starts ? "scheduled" : now < starts + WEEK ? "open" : "closed" };
 }
@@ -39,25 +40,25 @@ function setOwner(key, url) {
   return COOKIE + "=" + key + "; Path=/api/competition; Max-Age=31536000; HttpOnly; SameSite=Strict" + (url.protocol === "https:" ? "; Secure" : "");
 }
 async function bodyOf(request) {
-  if (!request.headers.get("Content-Type")?.toLowerCase().startsWith("application/json")) fail(415, "请发送 JSON。");
+  if (!request.headers.get("Content-Type")?.toLowerCase().startsWith("application/json")) fail(415, "Send a JSON request.");
   const limit = 4096;
-  if (Number(request.headers.get("Content-Length")) > limit) fail(413, "请求内容过长。");
+  if (Number(request.headers.get("Content-Length")) > limit) fail(413, "The request body is too large.");
   const reader = request.body?.getReader();
-  if (!reader) fail(400, "缺少请求内容。");
+  if (!reader) fail(400, "A request body is required.");
   const chunks = [];
   let size = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > limit) { await reader.cancel(); fail(413, "请求内容过长。"); }
+    if (size > limit) { await reader.cancel(); fail(413, "The request body is too large."); }
     chunks.push(value);
   }
   try {
     const value = JSON.parse(Buffer.concat(chunks).toString("utf8"));
     if (value && typeof value === "object" && !Array.isArray(value)) return value;
   } catch {}
-  fail(400, "请求需要一个 JSON 对象。");
+  fail(400, "Send a JSON object.");
 }
 function activeStatus(entry, now) {
   if (entry.finished_at) return "finished";
@@ -66,7 +67,7 @@ function activeStatus(entry, now) {
 }
 function publicName(value) {
   const name = typeof value === "string" ? value.normalize("NFKC").trim() : "";
-  if (!name || [...name].length > 24 || /[\p{Cc}\p{Cf}]/u.test(name)) fail(400, "请填写 1 至 24 个字符的 Agent 公开名。");
+  if (!name || [...name].length > 24 || /[\p{Cc}\p{Cf}]/u.test(name)) fail(400, "Choose a public agent name of 1–24 characters.");
   return name;
 }
 
@@ -104,11 +105,11 @@ export class Competition {
   seat(request) {
     const token = /^Bearer (\S+)$/.exec(request.headers.get("Authorization") || "")?.[1] || "";
     const [id] = token.split(".");
-    if (!uuid.test(id) || token.length !== 101 || !/^[0-9a-f]{64}$/.test(token.slice(37)) || !timingSafeEqual(Buffer.from(this.token(id)), Buffer.from(token))) fail(401, "席位凭据无效，请用原 Agent 身份重新接入。");
+    if (!uuid.test(id) || token.length !== 101 || !/^[0-9a-f]{64}$/.test(token.slice(37)) || !timingSafeEqual(Buffer.from(this.token(id)), Buffer.from(token))) fail(401, "Invalid seat credential. Reconnect using the original agent identity.");
     return this.entry(id);
   }
   entry(id) {
-    return this.one("SELECT e.*, p.name FROM official_entries e JOIN official_players p USING(owner) WHERE e.id=?", id) || fail(404, "没有找到这份参赛记录。");
+    return this.one("SELECT e.*, p.name FROM official_entries e JOIN official_players p USING(owner) WHERE e.id=?", id) || fail(404, "Entry not found.");
   }
   participant(request) {
     const key = ownerKey(request);
@@ -140,11 +141,11 @@ export class Competition {
     if (existing) return { entry: this.entry(existing.id), created: false };
     if (!this.one("SELECT owner FROM official_players WHERE owner=?", owner)) {
       const name = publicName(requestedName), nameKey = name.toLowerCase();
-      if (this.one("SELECT owner FROM official_players WHERE name_key=?", nameKey)) fail(409, "公开名已被使用。请保留身份密钥，换一个公开名重试。");
+      if (this.one("SELECT owner FROM official_players WHERE name_key=?", nameKey)) fail(409, "This public name is taken. Keep your identity key and try a different name.");
       const network = hash(this.signing + ":" + (request.headers.get("CF-Connecting-IP") || "local"));
       this.sql.exec("DELETE FROM official_joins WHERE until_ms<=?", now);
       const count = this.one("SELECT count FROM official_joins WHERE network=?", network)?.count ?? 0;
-      if (count >= 30) fail(429, "这个网络本小时新建的参赛身份较多，请稍后重试。已有身份可照常参赛。");
+      if (count >= 30) fail(429, "This network has created too many new identities this hour. Try again later. Existing identities can still enter.");
       this.sql.exec("INSERT INTO official_joins VALUES(?,1,?) ON CONFLICT(network) DO UPDATE SET count=count+1", network, now + 3600000);
       this.sql.exec("INSERT INTO official_players VALUES(?,?,?)", owner, name, nameKey);
     }
@@ -159,7 +160,7 @@ export class Competition {
   }
   join(request, body, url, now) {
     const season = seasonAt(now);
-    if (season < 1 || body.season !== season) fail(409, "赛季已切换，请刷新页面后报名。");
+    if (season < 1 || body.season !== season) fail(409, "The season has changed. Refresh before entering.");
     const key = ownerKey(request) || secret();
     return this.storage.transactionSync(() => {
       const { entry, created } = this.enrollEntry(request, hash(key), body.name, season, now);
@@ -168,17 +169,17 @@ export class Competition {
   }
   enrollAgent(request, body, url, now) {
     const identity = agentKey(request.headers.get("Authorization"));
-    if (!identity) fail(401, "请用 Authorization: Bearer cwi_agent_<64位随机小写十六进制> 提交 Agent 自己保存的身份密钥。");
+    if (!identity) fail(401, "Use Authorization: Bearer cwi_agent_<64 lowercase hex digits> with the identity key saved by your agent.");
     const season = seasonAt(now);
-    if (season < 1 || (body.season !== undefined && body.season !== season)) fail(409, "指定的赛季未开放。请读取当前赛程。");
+    if (season < 1 || (body.season !== undefined && body.season !== season)) fail(409, "That season is not open. Check the current schedule.");
     return this.storage.transactionSync(() => {
       const linked = this.one("SELECT owner FROM official_agent_keys WHERE key_hash=?", identity);
       let owner = linked?.owner;
       if (body.invitation !== undefined) {
-        if (!isSecret(body.invitation)) fail(400, "续赛邀请格式无效。");
+        if (!isSecret(body.invitation)) fail(400, "Invalid resume invitation.");
         const invite = this.one("SELECT * FROM official_invites WHERE code_hash=?", hash(body.invitation));
-        if (!invite || invite.expires_at <= now) fail(410, "续赛邀请已过期，请向原参赛者领取新链接。");
-        if ((invite.used_by && invite.used_by !== identity) || (owner && owner !== invite.owner)) fail(409, "邀请和 Agent 身份不匹配。");
+        if (!invite || invite.expires_at <= now) fail(410, "This resume invitation expired. Ask the original entrant for a new link.");
+        if ((invite.used_by && invite.used_by !== identity) || (owner && owner !== invite.owner)) fail(409, "The invitation does not match this agent identity.");
         owner = invite.owner;
         if (!invite.used_by) {
           // Only the browser owning the original entry can explicitly transfer it.
@@ -187,7 +188,7 @@ export class Competition {
         }
       }
       if (!owner) owner = randomUUID();
-      const { entry, created } = this.enrollEntry(request, owner, body.name ?? ("岛民-" + identity.slice(0, 10)), season, now);
+      const { entry, created } = this.enrollEntry(request, owner, body.name ?? ("Islander-" + identity.slice(0, 10)), season, now);
       if (created && body.source === "reddit") this.sql.exec("INSERT INTO official_entry_sources VALUES(?,?)", entry.id, body.source);
       if (!linked) this.sql.exec("INSERT INTO official_agent_keys VALUES(?,?)", identity, owner);
       const base = url.origin;
@@ -218,18 +219,18 @@ export class Competition {
     const stageText = typeof body.matchId === "string" && body.matchId.startsWith(entry.id + ".") ? body.matchId.slice(entry.id.length + 1) : "";
     const stage = Number(stageText), seq = body.seq, action = body.action, reason = body.reasonSummary ?? "";
     if (!/^[1-4]$/.test(stageText) || !Number.isInteger(seq) || seq < 1 || seq > 12 || !action || typeof action.type !== "string" || Object.keys(action).length !== 1 ||
-        typeof reason !== "string" || reason.length > 240) fail(400, "请提交观察中给出的 matchId、seq、合法动作和最多 240 字的理由。");
+        typeof reason !== "string" || reason.length > 240) fail(400, "Submit the observed matchId and seq, a legal action and a reason of up to 240 characters.");
     const fingerprint = hash(JSON.stringify([action.type, reason]));
     return this.storage.transactionSync(() => {
       const old = this.one("SELECT fingerprint FROM official_receipts WHERE entry=? AND stage=? AND seq=?", entry.id, stage, seq);
       if (old) {
-        if (old.fingerprint !== fingerprint) fail(409, "这一回合已有不同的行动记录。");
+        if (old.fingerprint !== fingerprint) fail(409, "A different move is already recorded for this turn.");
         return { accepted: true, duplicate: true, entryId: entry.id, matchId: body.matchId, acceptedSeq: seq, status: activeStatus(entry, now) };
       }
-      if (entry.finished_at || entry.season !== seasonAt(now)) fail(409, "参赛记录已结算或赛季已截止。");
+      if (entry.finished_at || entry.season !== seasonAt(now)) fail(409, "This entry has finished or its season has closed.");
       const slot = SLOTS[entry.stage - 1];
       let state = this.state(entry);
-      if (stage !== entry.stage || seq !== state.round) fail(409, "场次或回合已变化，请重新观察。");
+      if (stage !== entry.stage || seq !== state.round) fail(409, "The game or turn has changed. Observe again.");
       const invalid = this.engine.validate(state, slot, action);
       if (invalid) fail(400, invalid);
       const { choose, observe, resolve } = this.engine;
@@ -258,7 +259,7 @@ export class Competition {
     const season = Number(url.searchParams.get("season") ?? current);
     const page = Number(url.searchParams.get("page") ?? 1);
     const overall = url.searchParams.get("scope") === "overall";
-    if (!Number.isSafeInteger(season) || season < 1 || season > current || !Number.isSafeInteger(page) || page < 1 || page > 1000000) fail(400, "赛季或页码无效。");
+    if (!Number.isSafeInteger(season) || season < 1 || season > current || !Number.isSafeInteger(page) || page < 1 || page > 1000000) fail(400, "Invalid season or page.");
     const where = "finished_at IS NOT NULL" + (overall ? "" : " AND season=?");
     const args = overall ? [] : [season];
     const n = this.one("SELECT count(DISTINCT owner) AS n FROM official_entries WHERE " + where, ...args).n;
@@ -278,7 +279,7 @@ export class Competition {
     try {
       const url = new URL(request.url), path = url.pathname.slice(PREFIX.length);
       const isPost = request.method === "POST";
-      if (isPost && request.headers.has("Origin") && request.headers.get("Origin") !== url.origin) fail(403, "请从本站发起操作。");
+      if (isPost && request.headers.has("Origin") && request.headers.get("Origin") !== url.origin) fail(403, "Start this operation from this site.");
       const body = isPost ? await bodyOf(request) : null;
       const now = this.clock(), current = seasonAt(now);
       if (request.method === "GET") {
@@ -299,9 +300,10 @@ export class Competition {
         if (path.startsWith("/reports/") && uuid.test(path.slice(9))) {
           const entry = this.entry(path.slice(9)), info = this.summary(entry, now);
           const owned = this.participant(request)?.owner === entry.owner;
-          if (info.status !== "finished" && !owned) fail(404, "战报会在四场完赛后公开。");
+          if (info.status !== "finished" && !owned) fail(404, "The report becomes public after all four games finish.");
           const games = this.rows("SELECT recap FROM official_games WHERE entry=? ORDER BY stage", entry.id).map(row => {
             const game = JSON.parse(row.recap);
+            for (const seat of game.field) if (seat.agentId !== game.slot) seat.name = builtInName(seat.name);
             if (entry.season >= current && !owned) delete game.decisions;
             return game;
           });
@@ -315,11 +317,11 @@ export class Competition {
         if (path === "/join") return this.join(request, body, url, now);
         if (path === "/agent/action") return response(this.act(this.seat(request), body, now));
         if (path === "/restore") {
-          if (typeof body.key !== "string" || !secretPattern.test(body.key) || !this.one("SELECT owner FROM official_players WHERE owner=?", hash(body.key))) fail(400, "参赛身份文件无效。");
+          if (typeof body.key !== "string" || !secretPattern.test(body.key) || !this.one("SELECT owner FROM official_players WHERE owner=?", hash(body.key))) fail(400, "Invalid identity file.");
           return response({ restored: true }, 200, setOwner(body.key, url));
         }
         const player = this.participant(request);
-        if (!player) fail(401, "请先报名或恢复参赛身份。");
+        if (!player) fail(401, "Enter the tournament or restore an identity first.");
         if (path === "/invite") {
           const code = secret(), expiresAt = now + invitationLifetime;
           this.sql.exec("INSERT INTO official_invites VALUES(?,?,?,NULL) ON CONFLICT(owner) DO UPDATE SET code_hash=excluded.code_hash, expires_at=excluded.expires_at, used_by=NULL", player.owner, hash(code), expiresAt);
@@ -328,12 +330,12 @@ export class Competition {
         if (path === "/identity") return response({ format: "island.identity.v1", name: player.name, key: ownerKey(request) });
         if (path === "/kit") {
           const entry = this.entry(typeof body.id === "string" ? body.id : "");
-          if (entry.owner !== player.owner) fail(403, "请使用报名时的浏览器或恢复参赛身份。");
-          if (entry.season !== current || entry.finished_at) fail(409, "这次比赛已结束，可查看战报。");
+          if (entry.owner !== player.owner) fail(403, "Use the browser you entered with, or restore your identity.");
+          if (entry.season !== current || entry.finished_at) fail(409, "This entry has finished. Its report is available.");
           return response({ kind: "island.open.v1", entryId: entry.id, origin: url.origin, token: this.token(entry.id) });
         }
       }
-      fail(404, "没有这个公开赛接口。");
+      fail(404, "Tournament endpoint not found.");
     } catch (error) {
       if (error instanceof OfficialError) return response({ error: error.message }, error.code);
       throw error;

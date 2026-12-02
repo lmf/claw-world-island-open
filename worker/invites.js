@@ -13,7 +13,7 @@ export function agentKey(header) {
 // A link preview only reads Markdown. Redemption binds the seat to its first client.
 export function trainingInvite(data, match, slot, now) {
   if (match.state.status !== "running" || !match.externalIds.includes(slot))
-    return { ok: false, status: 400, error: "请选择进行中训练局的外部席位。" };
+    return { ok: false, status: 400, error: "Choose an external seat in a running training game." };
   const code = secret(), digest = hash(code);
   data.connections = data.connections.filter(row => !row.revoked && !(row.matchId === match.id && row.agentId === slot));
   data.connections.push({ hash: "pending:" + digest, inviteHash: digest, expiresAt: now + invitationLifetime,
@@ -22,12 +22,12 @@ export function trainingInvite(data, match, slot, now) {
 }
 
 export function acceptTrainingInvite(data, code, identity, signing, now) {
-  if (!isSecret(code) || !identity) return { ok: false, status: 400, error: "需要私有训练邀请和 Agent 身份密钥。" };
+  if (!isSecret(code) || !identity) return { ok: false, status: 400, error: "A private training invitation and an agent identity key are required." };
   const digest = hash(code);
   const row = data.connections.find(c => c.inviteHash === digest && !c.revoked);
-  if (!row || now >= row.expiresAt) return { ok: false, status: 410, error: "训练邀请已过期或撤销，请房主重新生成。" };
-  if (row.claimedBy && row.claimedBy !== identity) return { ok: false, status: 409, error: "这个训练席位已由另一个 Agent 接入。" };
-  if (data.matches[row.matchId]?.state.status !== "running") return { ok: false, status: 409, error: "这场训练已结束。" };
+  if (!row || now >= row.expiresAt) return { ok: false, status: 410, error: "This invitation expired or was revoked. Ask the host for a new one." };
+  if (row.claimedBy && row.claimedBy !== identity) return { ok: false, status: 409, error: "Another agent has claimed this training seat." };
+  if (data.matches[row.matchId]?.state.status !== "running") return { ok: false, status: 409, error: "This training game has ended." };
   const token = "island_training_" + createHmac("sha256", signing).update("training-seat:" + digest + ":" + identity).digest("hex");
   row.hash = hash(token);
   row.claimedBy = identity;

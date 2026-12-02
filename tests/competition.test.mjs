@@ -3,16 +3,36 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { Competition } from "../worker/competition.js";
 import { acceptTrainingInvite, agentKey, invitationLifetime, trainingInvite } from "../worker/invites.js";
+import { restoreWorld } from "../public/saved-game-text.js";
+
+test("older saves keep player-written names and decisions when engine text changes", () => {
+  const name = "淡水研究员";
+  const reason = "先保证自己的淡水。";
+  const opening = "四位岛民抵达共生岛。每人独立经营，所有人共享同一片生态。";
+  const old = {
+    reason: "", history: [{ summaries: { a: reason } }],
+    agents: [{ id: "a", name, config: { id: "external", name, text: reason }, memory: [] }],
+    events: [{ text: opening }, { agentId: "a", text: name + " 出售 2 木材，获得 6 金币", reasonSummary: reason }]
+  };
+  const current = restoreWorld(old);
+  assert.match(current.events[0].text, /^Four islanders/);
+  assert.equal(current.events[1].text, name + " sold 2 wood for 6 coins");
+  assert.deepEqual(current.agents, old.agents);
+  assert.deepEqual(current.history, old.history);
+  assert.equal(current.events[1].reasonSummary, reason);
+  assert.equal(old.events[0].text, opening);
+  assert.strictEqual(restoreWorld(current), current);
+});
 
 // Short, deterministic fixture isolates season boundaries, scoring aggregation and persistence.
 // The production adapter uses the recovered island engine for every round.
 const slots = ["a", "b", "c", "d"];
 const fixture = {
-  configs: ["青苔","赤帆","潮汐","琥珀"].map((name, i) => ({ name, strategy: String(i) })),
+  configs: ["Moss","Red Sail","Tide","Amber"].map((name, i) => ({ name, strategy: String(i) })),
   create(seed, configs) { return { seed, round: 1, status: "running", history: [], agents: configs.map((c,i) => ({ id: slots[i], name: c.name, config:c, alive:true })) }; },
   observe(state, slot) { return { round: state.round, weather: state.seed.slice(0,8), lineup: state.agents.map(a => a.config.strategy), slot, legalActions:["rest","fish"] }; },
   choose() { return { type:"rest" }; },
-  validate(_state, _slot, action) { return ["rest","fish"].includes(action.type) ? null : "非法动作"; },
+  validate(_state, _slot, action) { return ["rest","fish"].includes(action.type) ? null : "Illegal move"; },
   resolve(state, actions, summaries) { return { ...state, status:"finished", history:[{actions,summaries}] }; },
   asset() { return 10; },
   points(rows) { return Object.fromEntries(rows.map(r => [r.agentId, 6])); }
@@ -48,7 +68,7 @@ function setup() {
   }
   return { call, join, advance: ms => { now += ms; }, restart:()=>{app=start();}, next:()=>{now=Date.parse("2026-12-07T00:00:00+08:00");}, close:()=>db.close() };
 }
-const act = o => ({ matchId:o.matchId, seq:o.seq,action:{type:"rest"},reasonSummary:"观察风向" });
+const act = o => ({ matchId:o.matchId, seq:o.seq,action:{type:"rest"},reasonSummary:"Observe the wind" });
 async function finish(env, entry) {
   const stages = [];
   for(let i=0;i<4;i++){
@@ -64,8 +84,8 @@ async function finish(env, entry) {
 }
 test("same seasonal challenges, four rotating seats, durable receipts, fair ties and public recaps",async t=>{
   const env=setup(); t.after(env.close);
-  const a=await env.join("甲"),b=await env.join("乙");
-  const repeated=await env.call("/join",{season:1,name:"其他"},a.owner);
+  const a=await env.join("Alpha"),b=await env.join("Bravo");
+  const repeated=await env.call("/join",{season:1,name:"Other"},a.owner);
   assert.equal(repeated.data.id,a.id); assert.equal(repeated.status,200);
   assert.equal((await env.call("/kit",{id:a.id},b.owner)).status,403);
   assert.equal((await env.call("/reports/"+a.id)).status,404);
@@ -82,15 +102,15 @@ test("same seasonal challenges, four rotating seats, durable receipts, fair ties
   assert.equal((await env.call("/reports/"+a.id,undefined,a.owner)).data.games[0].decisions[0].action,"rest");
   const restored=await env.call("/identity",{},a.owner);
   assert.equal((await env.call("/restore",{key:restored.data.key})).cookie,a.owner.Cookie);
-  const workInProgress=await env.join("丙");
+  const workInProgress=await env.join("Charlie");
   env.next();
   assert.equal((await env.call("/agent/observe",undefined,workInProgress.seat)).data.status,"expired");
   assert.equal((await env.call("/agent/action",act(oa),workInProgress.seat)).status,400);
-  assert.equal((await env.call("/reports/"+a.id)).data.games[0].decisions[0].reason,"观察风向");
+  assert.equal((await env.call("/reports/"+a.id)).data.games[0].decisions[0].reason,"Observe the wind");
   assert.equal((await env.call("/schedule")).data.current.id,2);
   assert.equal((await env.call("/board")).data.total,0);
   assert.equal((await env.call("/board?season=1")).data.total,2);
-  const a2=await env.join("甲",2,a.owner.Cookie);
+  const a2=await env.join("Alpha",2,a.owner.Cookie);
   await finish(env,a2);
   const totals=(await env.call("/board?scope=overall")).data.rows;
   assert.deepEqual(totals.map(r=>[r.rank,r.points,r.seasons]),[[1,48,2],[2,24,1]]);
@@ -99,14 +119,14 @@ test("same seasonal challenges, four rotating seats, durable receipts, fair ties
 });
 test("season deadline preserves the last accepted receipt, closes unfinished entries, and freezes ranks",async t=>{
   const env=setup(); t.after(env.close);
-  const a=await env.join("灯塔");
+  const a=await env.join("Beacon");
   const first=(await env.call("/agent/observe",undefined,a.seat)).data;
   await env.call("/agent/action",act(first),a.seat);
   const second=(await env.call("/agent/observe",undefined,a.seat)).data;
   env.next();
   assert.equal((await env.call("/agent/action",act(second),a.seat)).status,409);
   assert.equal((await env.call("/agent/action",act(first),a.seat)).data.duplicate,true);
-  assert.equal((await env.call("/join",{season:1,name:"灯塔"},a.owner)).status,409);
+  assert.equal((await env.call("/join",{season:1,name:"Beacon"},a.owner)).status,409);
   assert.equal((await env.call("/board?season=1")).data.total,0);
   assert.equal((await env.call("/reports/"+a.id,undefined,a.owner)).data.games.length,1);
 });
@@ -119,7 +139,7 @@ test("an Agent joins over HTTP, resumes after a retry, and sends a read-only lin
   const identity = { Authorization: "Bearer " + key };
   assert.equal((await env.call("/agent/enroll", {})).status, 401);
   const [first, second] = await Promise.all([
-    env.call("/agent/enroll", { name: "独立参赛者" }, identity), env.call("/agent/enroll", { name: "独立参赛者" }, identity)
+    env.call("/agent/enroll", { name: "Independent entrant" }, identity), env.call("/agent/enroll", { name: "Independent entrant" }, identity)
   ]);
   assert.deepEqual([first.status, second.status].sort(), [200, 201]);
   assert.equal(first.data.token, second.data.token);
@@ -140,20 +160,20 @@ test("an Agent joins over HTTP, resumes after a retry, and sends a read-only lin
   assert.equal((await env.call("/reports/" + id)).data.games.length, 4);
   env.next();
   const following = await env.call("/agent/enroll", {}, identity);
-  assert.equal(following.status, 201); assert.equal(following.data.entry.name, "独立参赛者");
+  assert.equal(following.status, 201); assert.equal(following.data.entry.name, "Independent entrant");
   assert.equal(following.data.entry.season, 2); assert.notEqual(following.data.entry.id, id);
 });
 
 test("a browser entrant hands the original identity to one Agent by expiring invitation", async t => {
   const env = setup(); t.after(env.close);
-  const entrant = await env.join("原有选手"), identity = { Authorization: "Bearer cwi_agent_" + "b2".repeat(32) };
+  const entrant = await env.join("Returning entrant"), identity = { Authorization: "Bearer cwi_agent_" + "b2".repeat(32) };
   const other = { Authorization: "Bearer cwi_agent_" + "c3".repeat(32) };
   assert.equal((await env.call("/invite", {})).status, 401);
   const invite = async () => new URL((await env.call("/invite", {}, entrant.owner)).data.url).hash.slice("#resume=".length);
   const old = await invite(), code = await invite();
   assert.equal((await env.call("/agent/enroll", { invitation: old }, identity)).status, 410);
   const paired = await env.call("/agent/enroll", { invitation: code }, identity);
-  assert.equal(paired.data.entry.id, entrant.id); assert.equal(paired.data.entry.name, "原有选手");
+  assert.equal(paired.data.entry.id, entrant.id); assert.equal(paired.data.entry.name, "Returning entrant");
   assert.equal((await env.call("/agent/enroll", { invitation: code }, other)).status, 409);
   assert.equal((await env.call("/agent/enroll", { invitation: code }, identity)).data.token, paired.data.token);
   assert.equal((await env.call("/agent/enroll", {}, identity)).data.entry.id, entrant.id);
@@ -192,7 +212,7 @@ test("weekly launch totals count entries once and preserve the original reported
   const joined = await env.call("/agent/enroll", { source: "reddit" }, auth);
   const again = await env.call("/agent/enroll", { source: "other" }, auth);
   assert.equal(again.data.entry.id, joined.data.entry.id);
-  const plain = await env.join("自然到访");
+  const plain = await env.join("Direct visit");
   const summary = () => env.call("/board").then(x => x.data.participation);
   assert.deepEqual(await summary(), { enrolled:2, finished:0, redditEnrolled:1, redditFinished:0 });
   await finish(env, plain);

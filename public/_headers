@@ -1,6 +1,7 @@
 # Cloudflare Static Assets metafile. Not a public product page.
 # Security headers apply to static asset responses only; Worker responses set the same values in code.
 /*
+  Content-Language: en
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer
@@ -23,11 +24,6 @@
   Cache-Control: no-cache
 
 /training.md
-  Content-Type: text/markdown; charset=utf-8
-  Cache-Control: no-cache
-
-
-/en/join.md
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: no-cache
 

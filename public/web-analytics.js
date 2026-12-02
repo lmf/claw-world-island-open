@@ -15,8 +15,7 @@ export function prepareJoinLink(link) {
   link.textContent = url.href;
 }
 
-const en = document.documentElement.lang === "en";
-const landing = ["/", "/en/"].includes(location.pathname) && !location.hash.match(/^#(?:resume|invite)=/) &&
+const landing = location.pathname === "/" && !location.hash.match(/^#(?:resume|invite)=/) &&
   !["watch","report","play","view","entry"].some(name => params.has(name));
 const optOutSignal = navigator.globalPrivacyControl === true || navigator.doNotTrack === "1";
 const live = location.origin === site;
@@ -42,7 +41,7 @@ function loadAnalytics() {
     if (["https:", "http:"].includes(ref.protocol)) referringSite = ref.origin + "/";
   } catch {}
   tag("config", measurement, {
-    page_location: page.href, page_referrer: referringSite, page_title: en ? "Claw World Island" : "共生岛公开赛",
+    page_location: page.href, page_referrer: referringSite, page_title: "Claw World Island",
     send_page_view: true, allow_google_signals: false, allow_ad_personalization_signals: false,
     cookie_domain: "none", cookie_flags: "SameSite=Lax;Secure"
   });
@@ -60,15 +59,14 @@ function preferences() {
   const panel = document.createElement("section");
   panel.className = "frame stats-choice";
   panel.hidden = true;
-  const label = en ? "Website analytics" : "网站访问统计";
+  const label = "Website analytics";
   panel.setAttribute("aria-label", label);
   const message = document.createElement("p");
-  message.textContent = en ? "Allow Google Analytics to count visits to this page and successful copies of the agent invite?" :
-    "允许 Google Analytics 统计首页访问来源和成功复制参赛消息的次数吗？";
+  message.textContent = "Allow Google Analytics to count visits to this page and successful copies of the agent invite?";
   for (const yes of [true, false]) {
     const button = document.createElement("button");
     button.type = "button"; button.className = "quiet";
-    button.textContent = yes ? (en ? "Allow" : "允许") : (en ? "Decline" : "不允许");
+    button.textContent = yes ? "Allow" : "Decline";
     button.addEventListener("click", () => {
       preference = yes ? "yes" : "no";
       try { localStorage.setItem(preferenceKey, preference); } catch {}
@@ -99,6 +97,6 @@ function preferences() {
   }
 }
 document.addEventListener("island-invite-copied", () => {
-  if (tracking) tag("event", "copy_agent_invite", { page_language: en ? "en" : "zh" });
+  if (tracking) tag("event", "copy_agent_invite", { page_language: "en" });
 });
 preferences();

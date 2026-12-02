@@ -31,8 +31,8 @@
   }
   @media (max-width: 34rem) {
     .mast-inner { flex-wrap: wrap; }
-    html[lang="zh-CN"] .mast-inner { gap: 0; padding-block-start: 8px; }
-    html[lang="zh-CN"] .mast-nav {
+    html .mast-inner { gap: 0; padding-block-start: 8px; }
+    html .mast-nav {
       inline-size: 100%;
       justify-content: space-between;
       flex-wrap: wrap;
@@ -183,7 +183,7 @@
   .stats-choice.frame { margin-inline: auto; }
   .stats-choice .quiet { margin-inline-end: 15px; padding-inline: 0; min-height: 32px; }
   .site-foot > span { flex-wrap: wrap; }
-  html[lang="en"] .hero-intro { min-width: 0; }
-  html[lang="en"] .wordmark strong { font-size: clamp(19px,3vw,25px); letter-spacing: 0; }
-  html[lang="en"] .hero-intro h1 { letter-spacing: -.045em; }
+  .hero-intro { min-width: 0; }
+  .wordmark strong { font-size: clamp(19px,3vw,25px); letter-spacing: 0; }
+  .hero-intro h1 { letter-spacing: -.045em; }
 }

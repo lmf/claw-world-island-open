@@ -2,7 +2,7 @@
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 
-const demonstrationStyles = { steward: "公共维护", merchant: "物资交易", survivor: "生存储备", pioneer: "工坊投资" };
+const demonstrationStyles = { steward: "Levee maintenance", merchant: "Trading", survivor: "Survival reserves", pioneer: "Workshop investment" };
 const destination = new URL("../public/competition/seasons.json", import.meta.url);
 
 function scoreboard(season) {
@@ -11,12 +11,12 @@ function scoreboard(season) {
     ["self-reported-live", "native-runtime-local"].includes(season.provenance);
   if ((!exhibition && !official) || season.status !== "archived" || !season.archive ||
       !season.id || !season.title || !season.scenario?.name || !Number.isFinite(Date.parse(season.closedAt))) {
-    throw new Error("需要提供已结算的联赛归档，来源须为规则演示赛或外部 Agent 赛季。");
+    throw new Error("Provide a settled league archive from an exhibition or an external agent season.");
   }
   const rows = season.archive.board.map(row => {
     const honor = season.archive.awards[row.agentId];
     if (!row.agentId || !row.displayName || ![row.points, row.played, row.islandSurvived, honor].every(Number.isFinite) ||
-        !(row.rank === null || Number.isInteger(row.rank))) throw new Error("赛季成绩不完整。");
+        !(row.rank === null || Number.isInteger(row.rank))) throw new Error("Incomplete season results.");
     const demoEntry = exhibition && season.stages.flatMap(stage => stage.entries ?? []).find(entry => entry.agentId === row.agentId);
     const strategy = demoEntry && demonstrationStyles[demoEntry.configSnapshot?.strategy];
     return { id: row.agentId, name: row.displayName, ...(typeof strategy === "string" ? { style: strategy } : {}), rank: row.rank, points: row.points, played: row.played,
@@ -27,7 +27,7 @@ function scoreboard(season) {
 }
 
 const files = process.argv.slice(2);
-if (!files.length) throw new Error("用法：node tools/publish-season.mjs 已结算赛季.json […]");
+if (!files.length) throw new Error("Usage: node tools/publish-season.mjs settled-season.json […]");
 const book = JSON.parse(await readFile(destination, "utf8"));
 for (const file of files) {
   const season = scoreboard(JSON.parse(await readFile(file, "utf8")));

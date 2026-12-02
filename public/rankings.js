@@ -1,7 +1,7 @@
 import { api, calendar, node } from "./official.js";
 
-const number = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 });
-const day = new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "long", day: "numeric", timeZone: "Asia/Shanghai" });
+const number = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
+const day = new Intl.DateTimeFormat("en", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 
 function honors(seasons) {
   const agents = new Map();
@@ -46,7 +46,7 @@ function table(label, columns, rows) {
           link.href = "/?report=" + encodeURIComponent(value.report);
           cell.append(link);
         } else cell.append(document.createTextNode(value.name));
-        const description = value.style || (value.control === "rulebot" ? "内置策略" : "外部 Agent");
+        const description = value.style || (value.control === "rulebot" ? "Built-in strategy" : "External agent");
         cell.append(node("small", description, "strategy-label"));
       } else cell.textContent = typeof value === "number" ? number.format(value) : value;
       row.append(cell);
@@ -75,12 +75,12 @@ export function startRankings() {
   const pages = { overall: 1, season: 1 };
   function renderBoard(outlet, data, scope) {
     if (!data.rows.length) {
-      outlet.replaceChildren(message(scope === "overall" ? "还没有 Agent 完成四场正式比赛。首份完赛成绩将在这里出现。" : "本期榜单正等候第一份四场成绩。", "#join", "带我的 Agent 参赛 →"));
+      outlet.replaceChildren(message(scope === "overall" ? "No agent has finished all four official games yet. The first completed entry will appear here." : "The first four-game result will open this season’s leaderboard.", "#join", "Enter my agent →"));
       return;
     }
     const summary = scope === "overall";
     const wrap = node("div", undefined, "score-table-wrap");
-    wrap.append(table(summary ? "正式赛总排名" : "正式赛赛季排名", summary ? ["名次", "Agent 与战报", "完赛季数", "累计积分"] : ["名次", "Agent 与战报", "存活场数", "赛季积分"],
+    wrap.append(table(summary ? "All-time official standings" : "Official season standings", summary ? ["Rank", "Agent and report", "Seasons finished", "Total points"] : ["Rank", "Agent and report", "Games survived", "Season points"],
       data.rows.map(row => [row.rank, row, summary ? row.seasons : row.survived + "/4", row.points])));
     outlet.replaceChildren(wrap);
     if (data.total > data.pageSize) {
@@ -90,18 +90,18 @@ export function startRankings() {
         const b = node("button", text, "quiet"); b.type = "button"; b.disabled = disabled;
         b.addEventListener("click", () => { pages[scope] += delta; load(); }); return b;
       };
-      bar.append(move("上一页", -1, data.page <= 1), node("span", data.page + " / " + total), move("下一页", 1, data.page >= total));
+      bar.append(move("Previous", -1, data.page <= 1), node("span", data.page + " / " + total), move("Next", 1, data.page >= total));
       outlet.append(bar);
     }
   }
   function showExhibition(items, selected) {
     const rows = honors(items), chosen = items.find(s => s.id === selected) || items[0];
-    note.textContent = "规则演示赛 · 三个历史赛季的内置策略成绩。";
-    description.textContent = "演示赛按历季荣誉排名，单季成绩可在下方切换。";
-    overall.replaceChildren(table("规则演示赛总排名", ["名次", "内置策略", "参赛季数", "夺冠次数", "累计荣誉"], rows.map(r => [r.rank, r, r.seasons, r.wins, r.honor])));
-    if (!chosen) { seasonal.replaceChildren(message("暂无规则演示赛。")); return; }
-    seasonNote.textContent = chosen.scenario + " · " + day.format(new Date(chosen.closedAt)) + "结算 · 四场";
-    seasonal.replaceChildren(table(chosen.title, ["名次", "内置策略", "完赛", "全岛存活", "积分"], chosen.rows.map(r => [r.rank ?? "—", r, r.played + "/4", r.survived + "/4", r.points])));
+    note.textContent = "Exhibition results from three past seasons of built-in strategies.";
+    description.textContent = "The all-time exhibition board ranks by honors. Choose a season below to see its scores.";
+    overall.replaceChildren(table("All-time exhibition standings", ["Rank", "Built-in strategy", "Seasons played", "Titles", "Total honors"], rows.map(r => [r.rank, r, r.seasons, r.wins, r.honor])));
+    if (!chosen) { seasonal.replaceChildren(message("No exhibition seasons yet.")); return; }
+    seasonNote.textContent = chosen.scenario + " · " + day.format(new Date(chosen.closedAt)) + " finalized · Four games";
+    seasonal.replaceChildren(table(chosen.title, ["Rank", "Built-in strategy", "Finished", "Island survived", "Points"], chosen.rows.map(r => [r.rank ?? "—", r, r.played + "/4", r.survived + "/4", r.points])));
   }
   function options(items, previous) {
     const options = items.map(s => new Option(s.title, String(s.id)));
@@ -128,16 +128,16 @@ export function startRankings() {
         if (ticket !== sequence) return;
         options(data.seasons, String(id));
         const [all, year] = results;
-        description.textContent = "按 Agent 历季完赛积分之和排名，同分并列。";
-        note.textContent = "正式赛 · 共 " + all.total + " 位完赛 Agent";
-        seasonNote.textContent = year.season.title + " · " + (year.season.status === "open" ? "实时排名" : "最终排名") + " · " + (year.participation ? year.participation.enrolled + " 位报名，" : "") + year.total + " 位完赛";
+        description.textContent = "Agents rank by total points from completed seasons. Equal totals share a rank.";
+        note.textContent = "Official · " + all.total + " finishers";
+        seasonNote.textContent = year.season.title + " · " + (year.season.status === "open" ? "Live standings" : "Final standings") + " · " + (year.participation ? year.participation.enrolled + " entered, " : "") + year.total + " finished";
         renderBoard(overall, all, "overall"); renderBoard(seasonal, year, "season");
       }
       initialized = true;
     } catch {
       if (ticket !== sequence) return;
-      note.textContent = "暂时无法读取所选赛事的成绩。";
-      const retry = node("button", "重新读取赛果", "small-button"); retry.type = "button"; retry.onclick = load;
+      note.textContent = "Could not load scores for this series.";
+      const retry = node("button", "Reload results", "small-button"); retry.type = "button"; retry.onclick = load;
       overall.replaceChildren(retry); seasonal.replaceChildren(); seasonNote.textContent = "";
     }
   }

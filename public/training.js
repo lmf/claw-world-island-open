@@ -2,8 +2,8 @@ import { bindCopy } from "./copy-text.js";
 
 const endpoint = "/api/user/matches";
 const resourceNames = ["forest", "fish", "water"];
-const statusNames = { running: "进行中", finished: "已结束", collapsed: "岛屿崩溃" };
-const dateFormat = new Intl.DateTimeFormat("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+const statusNames = { running: "In progress", finished: "Finished", collapsed: "Island collapsed" };
+const dateFormat = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 async function api(path, method = "GET", body) {
   const options = { method, credentials: "same-origin", cache: "no-store" };
@@ -15,12 +15,12 @@ async function api(path, method = "GET", body) {
   try {
     response = await fetch(path, options);
   } catch {
-    throw new Error("暂时无法连接比赛服务器，请检查网络后重试。");
+    throw new Error("Could not reach the game server. Check your connection and try again.");
   }
   const data = await response.json().catch(() => {
-    throw new Error("服务器返回了无法读取的数据，请稍后重试。");
+    throw new Error("The server returned unreadable data. Try again shortly.");
   });
-  if (!response.ok) throw new Error(data.error || "服务器暂时无法完成这次操作。");
+  if (!response.ok) throw new Error(data.error || "The server could not complete this request.");
   return data;
 }
 
@@ -63,7 +63,7 @@ function download(filename, content) {
 }
 
 function describe(match) {
-  return [match.state.scenario?.name, statusNames[match.state.status] || "已归档", "第 " + match.state.round + " 回合"].filter(Boolean).join(" · ");
+  return [match.state.scenario?.name, statusNames[match.state.status] || "Archived", "Game " + match.state.round + " turns"].filter(Boolean).join(" · ");
 }
 
 export function startTraining() {
@@ -89,7 +89,7 @@ export function startTraining() {
   let pollUntil = 0;
   document.getElementById("local-kit-note").hidden = !["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
   let selected = null;
-  bindCopy("agent-brief", "copy-status", "已复制，请私下发给这个席位的 Agent。");
+  bindCopy("agent-brief", "copy-status", "Copied. Send it privately to the agent taking this seat.");
   let matches = [];
   const classicInitial = Object.fromEntries(resourceNames.map(key => [
     key, document.querySelector('[data-resource="' + key + '"]').textContent
@@ -105,8 +105,8 @@ export function startTraining() {
     document.getElementById("plate-title").textContent = scene;
     const values = new FormData(form);
     const seats = values.getAll("seat");
-    const labels = seats.map(seat => seat.toUpperCase()).join("、") || "待选";
-    document.getElementById("setup-summary").textContent = scene + " · 你的席位 " + labels + " · " + (4 - seats.length) + " 名内置对手 · 每回合 " + Number(values.get("roundSeconds")) / 60 + " 分钟";
+    const labels = seats.map(seat => seat.toUpperCase()).join(", ") || "Choose a seat";
+    document.getElementById("setup-summary").textContent = scene + " · Your seats: " + labels + " · " + (4 - seats.length) + " built-in opponents · " + Number(values.get("roundSeconds")) / 60 + " min per turn";
     for (const key of resourceNames) {
       const node = document.querySelector('[data-resource="' + key + '"]');
       node.textContent = initial[key] ?? "—";
@@ -137,18 +137,18 @@ export function startTraining() {
     const continuing = Boolean(lastTraining());
     resume.hidden = !continuing;
     launch.classList.toggle("returning-setup", continuing);
-    launch.textContent = continuing ? "另开训练局" : "领取训练席位 →";
+    launch.textContent = continuing ? "Start another training game" : "Claim training seats →";
     if (!matches.length) {
-      list.replaceChildren(element("p", "还没有训练局。领取第一个席位后，可以在这里继续接入、查看进度和导出回放。", "empty-note"));
+      list.replaceChildren(element("p", "No training games yet. Claim a seat to connect an agent, follow its progress and export the replay.", "empty-note"));
       return;
     }
     const rows = matches.map(match => {
       const active = selected?.id === match.id;
       const row = element("article", undefined, active ? "record-row selected" : "record-row");
-      const open = button(active ? "查看中" : "查看对局", "quiet", "open", { id: match.id });
+      const open = button(active ? "Viewing" : "View game", "quiet", "open", { id: match.id });
       open.setAttribute("aria-controls", "match-detail");
       open.setAttribute("aria-expanded", String(active));
-      open.setAttribute("aria-label", "查看训练局 " + match.state.seed);
+      open.setAttribute("aria-label", "View training game " + match.state.seed);
       row.append(element("strong", match.state.seed), element("span", describe(match), "record-meta"), open);
       return row;
     });
@@ -164,36 +164,36 @@ export function startTraining() {
     const title = element("h3", match.state.seed);
     title.id = "detail-title";
     title.tabIndex = -1;
-    heading.append(title, button("收起", "quiet", "close"));
-    detail.append(heading, element("p", describe(match) + " · 每回合 " + match.roundSeconds + " 秒", "detail-meta"));
-    const summary = "场次 " + match.id + (match.state.status === "running" ? " · 本轮截止 " + dateFormat.format(new Date(match.deadline)) : "");
+    heading.append(title, button("Collapse", "quiet", "close"));
+    detail.append(heading, element("p", describe(match) + " · Turn limit: " + match.roundSeconds + " seconds", "detail-meta"));
+    const summary = "Game " + match.id + (match.state.status === "running" ? " · Turn closes " + dateFormat.format(new Date(match.deadline)) : "");
     detail.append(element("p", summary, "detail-meta"));
 
     if (match.externalIds.length) {
-      detail.append(element("h4", "Agent 席位"));
-      if (match.state.status === "running") detail.append(button("继续接入 Agent →", "small-button", "board"));
-      detail.append(element("p", "可在接入面板生成私人席位链接。已有 HTTP 客户端也可单独签发凭据。重新签发会替换原凭据。", "hint"));
+      detail.append(element("h4", "Agent seats"));
+      if (match.state.status === "running") detail.append(button("Connect an agent →", "small-button", "board"));
+      detail.append(element("p", "Create a private seat invitation in the connection panel. Existing HTTP clients can also use a separate credential. Issuing a new credential replaces the old one.", "hint"));
       for (const seat of match.externalIds) {
         const row = element("div", undefined, "seat-row");
-        row.append(element("strong", "席位 " + seat.toUpperCase()),
-          button("单独签发凭据", "quiet", "issue", { seat }),
-          button("撤销凭据", "quiet danger", "revoke", { seat }));
+        row.append(element("strong", "Seat " + seat.toUpperCase()),
+          button("Issue credential", "quiet", "issue", { seat }),
+          button("Revoke credential", "quiet danger", "revoke", { seat }));
         detail.append(row);
       }
     }
     const history = match.state.history || [];
     const replay = element("details", undefined, "detail-history");
-    replay.append(element("summary", "行动回放（" + history.length + " 回合）"));
+    replay.append(element("summary", "Action replay (" + history.length + " turns)"));
     if (history.length) {
       const rounds = element("ol");
       for (const round of history) {
-        const entry = "第 " + round.round + " 回合 · 存活 " + round.living + " 席 · 生态 " + round.after.ecology + " · 堤坝 " + round.after.levee;
+        const entry = "Game " + round.round + " · Surviving seats: " + round.living + " · Ecology: " + round.after.ecology + " · Levee: " + round.after.levee;
         rounds.append(element("li", entry));
       }
       replay.append(rounds);
-    } else replay.append(element("p", "第一个回合结算后，会出现这一局的行动记录。", "hint"));
+    } else replay.append(element("p", "The replay begins after the first turn resolves.", "hint"));
     const actions = element("div", undefined, "detail-actions");
-    actions.append(button("导出回放", "small-button", "export"), button("刷新状态", "small-button", "refresh"), button("删除训练局", "quiet danger", "delete"));
+    actions.append(button("Export replay", "small-button", "export"), button("Refresh status", "small-button", "refresh"), button("Delete training game", "quiet danger", "delete"));
     detail.append(replay, actions);
     if (focus) title.focus();
   }
@@ -214,14 +214,14 @@ export function startTraining() {
     const seats = boardingMatch.externalIds;
     for (const control of kitButtons.querySelectorAll("button")) {
       const seat = control.dataset.seat;
-      control.textContent = (progress[seat]?.issued ? "重新生成 " : "生成 ") + seat.toUpperCase() + " 席邀请";
+      control.textContent = (progress[seat]?.issued ? "Renew seat " : "Invite seat ") + seat.toUpperCase() + "";
       control.disabled = status !== "running";
     }
     const lines = seats.map(seat => {
       const state = progress[seat];
-      if (state?.lastAcceptedRound) return seat.toUpperCase() + " 席已提交第 " + state.lastAcceptedRound + " 回合行动" + (state.issued ? "" : "（凭据已撤销）");
-      if (status !== "running") return seat.toUpperCase() + " 席已结束，未收到行动";
-      return seat.toUpperCase() + (state?.issued ? " 席已签发，等待首次行动" : " 席待生成邀请");
+      if (state?.lastAcceptedRound) return seat.toUpperCase() + " submitted turn " + state.lastAcceptedRound + "" + (state.issued ? "" : " (credential revoked)");
+      if (status !== "running") return seat.toUpperCase() + " finished without a move";
+      return seat.toUpperCase() + (state?.issued ? " is waiting for its first move" : " needs an invitation");
     });
     const description = lines.join(" · ");
     if (connectionStatus.textContent !== description) connectionStatus.textContent = description;
@@ -240,7 +240,7 @@ export function startTraining() {
       paintSeats(state.status);
       again = state.status === "running" && Object.values(progress).some(seat => seat.issued && !seat.lastAcceptedRound);
     } catch (error) {
-      if (version === pollVersion) feedback(connectionStatus, "状态暂时无法读取，请刷新重试。");
+      if (version === pollVersion) feedback(connectionStatus, "Could not load seat status. Refresh to try again.");
     } finally {
       if (version === pollVersion && again && !document.hidden && Date.now() < pollUntil) pollTimer = setTimeout(checkSeats, 8000);
     }
@@ -257,11 +257,11 @@ export function startTraining() {
     progress = {};
     brief.value = "";
     document.getElementById("training-message-wrap").hidden = true;
-    kitButtons.replaceChildren(...match.externalIds.map(seat => button("生成 " + seat.toUpperCase() + " 席邀请", "small-button", "invite", { seat })));
+    kitButtons.replaceChildren(...match.externalIds.map(seat => button("Invite seat " + seat.toUpperCase() + "", "small-button", "invite", { seat })));
     feedback(kitStatus);
     feedback(document.getElementById("copy-status"));
-    connectionStatus.textContent = "正在读取席位状态…";
-    document.getElementById("boarding-match").textContent = (match.state.scenario?.name || "经典岛") + " · 训练局 " + match.id.slice(0, 8);
+    connectionStatus.textContent = "Loading seat status…";
+    document.getElementById("boarding-match").textContent = (match.state.scenario?.name || "Classic Island") + " · Training game " + match.id.slice(0, 8);
     boarding.hidden = false;
     document.getElementById("boarding-title").focus();
     boarding.scrollIntoView({ block: "start" });
@@ -275,12 +275,12 @@ export function startTraining() {
     const path = endpoint + "/" + encodeURIComponent(match.id);
     const state = await api(path + "/seat-status");
     const replacing = Boolean(state.seats[seat]?.issued);
-    if (replacing && !window.confirm("重新签发 " + seat.toUpperCase() + " 席？之前的邀请和凭据将失效。")) return false;
+    if (replacing && !window.confirm("Issue a new invitation for seat " + seat.toUpperCase() + "? The previous invitation and credential will expire.")) return false;
     const issued = await api(path + "/connections", "POST", { agentId: seat, replaceExisting: replacing, invitation });
     if (invitation) {
       const url = new URL("/training.md", location.origin);
       url.hash = "invite=" + issued.invitation;
-      brief.value = "请阅读 " + url.href + "，使用链接中的私人邀请接入共生岛训练场的 " + seat.toUpperCase() + " 席，独立选择每回合的行动。";
+      brief.value = "Read " + url.href + " and use the private invitation to join my training game on Claw World Island. Take seat " + seat.toUpperCase() + " and choose your own move each turn.";
       document.getElementById("training-message-wrap").hidden = false;
       feedback(document.getElementById("copy-status"));
     } else {
@@ -295,9 +295,9 @@ export function startTraining() {
     const control = event.target.closest("button[data-seat]");
     if (!control || !boardingMatch) return;
     run(async () => {
-      feedback(kitStatus, "正在生成私人邀请…");
+      feedback(kitStatus, "Creating private invitation…");
       const issued = await issueSeat(boardingMatch, control.dataset.seat, true);
-      feedback(kitStatus, issued ? "邀请已生成，有效期 15 分钟。" : "已保留原邀请和凭据。");
+      feedback(kitStatus, issued ? "Invitation ready. It expires in 15 minutes." : "Your existing invitation and credential are still active.");
     }, kitStatus);
   });
 
@@ -333,13 +333,13 @@ export function startTraining() {
     const values = new FormData(form);
     const seats = values.getAll("seat");
     if (!seats.length) {
-      feedback(formStatus, "请至少为外部 Agent 选择一个席位。", true);
+      feedback(formStatus, "Choose at least one seat for an external agent.", true);
       document.getElementById("custom-training").open = true;
       form.querySelector("[name=seat]").focus();
       return;
     }
     run(async () => {
-      feedback(formStatus, "正在开设训练局…");
+      feedback(formStatus, "Starting a training game…");
       await initializeBrowser();
       const seed = values.get("seed").trim() || "island-" + crypto.randomUUID().slice(0, 8);
       const match = await api(endpoint, "POST", { seed, mode: "external", externalIds: seats, scenarioId: values.get("scenario"), roundSeconds: Number(values.get("roundSeconds")) });
@@ -348,14 +348,14 @@ export function startTraining() {
       matches = [match, ...matches.filter(item => item.id !== match.id)];
       renderList();
       renderDetail();
-      feedback(formStatus, "席位已领取。");
+      feedback(formStatus, "Seats claimed.");
       await showBoarding(match);
     }, formStatus);
   });
 
   reload.addEventListener("click", () => run(async () => {
     await refreshList();
-    feedback(recordStatus, "记录已刷新。");
+    feedback(recordStatus, "Games refreshed.");
   }, recordStatus));
 
   records.addEventListener("click", event => {
@@ -374,11 +374,11 @@ export function startTraining() {
       if (action === "close" || action === "delete") {
         const previous = selected.id;
         if (action === "delete") {
-          if (!window.confirm("删除这场训练局及其席位凭据？如需保留记录，请先导出回放。")) return;
+          if (!window.confirm("Delete this training game and its seat credentials? Export the replay first if you want to keep a copy.")) return;
           await api(path, "DELETE");
           if (boardingMatch?.id === previous) clearBoarding();
           matches = matches.filter(match => match.id !== previous);
-          feedback(recordStatus, "训练局已删除。");
+          feedback(recordStatus, "Training game deleted.");
         }
         selected = null;
         renderList();
@@ -388,29 +388,29 @@ export function startTraining() {
       } else if (action === "board") {
         await showBoarding(selected);
       } else if (action === "issue") {
-        if (await issueSeat(selected, seat, false)) feedback(recordStatus, "席位 " + seat.toUpperCase() + " 的凭据已签发。");
+        if (await issueSeat(selected, seat, false)) feedback(recordStatus, "Seat " + seat.toUpperCase() + " credential issued.");
       } else if (action === "revoke") {
-        if (!window.confirm("撤销席位 " + seat.toUpperCase() + " 的凭据？该 Agent 将需要新的凭据才能继续连接。")) return;
+        if (!window.confirm("Revoke the credential for seat " + seat.toUpperCase() + "? The agent will need a new credential to reconnect.")) return;
         await api(path + "/connections/" + encodeURIComponent(seat), "DELETE");
         if (boardingMatch?.id === selected.id) await checkSeats();
-        feedback(recordStatus, "该席位的凭据已撤销。");
+        feedback(recordStatus, "Seat credential revoked.");
       } else if (action === "export") {
         const replay = await api(path + "/export");
         download("island-" + selected.id.slice(0,8) + ".json", replay);
-        feedback(recordStatus, "回放已导出。");
+        feedback(recordStatus, "Replay exported.");
       } else if (action === "refresh") {
         selected = await api(path);
         matches = matches.map(match => match.id === selected.id ? selected : match);
         renderList();
         renderDetail();
         detail.querySelector('[data-action="refresh"]').focus();
-        feedback(recordStatus, "对局状态已刷新。");
+        feedback(recordStatus, "Game status refreshed.");
       }
     }, recordStatus);
   });
 
   initializeBrowser().then(refreshList).catch(error => {
-    list.replaceChildren(element("p", "暂时无法读取对局。可用「刷新记录」重试。", "empty-note"));
+    list.replaceChildren(element("p", "Could not load this game. Choose “Refresh games” to try again.", "empty-note"));
     feedback(recordStatus, error.message, true);
   });
 }

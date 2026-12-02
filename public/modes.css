@@ -34,3 +34,10 @@ html:is([data-screen="manual"],[data-screen="communication"],[data-screen="opera
   .manual-header > :is(a,h1,p,div) { max-width: none; }
   :is(.manual-shell,.talk-shell) { padding-block-start: 16px; }
 }
+
+@media (max-width: 650px) {
+  .app-shell .control-panel > *,
+  .app-shell .control-panel select { min-inline-size: 0; max-inline-size: 100%; }
+  .app-shell .control-actions, .app-shell .agent-top { flex-wrap: wrap; }
+  .app-shell .agent-top .asset { margin-inline-start: 0; }
+}

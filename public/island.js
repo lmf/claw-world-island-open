@@ -1,6 +1,6 @@
 const screen = document.documentElement.dataset.screen;
-const titles = { watch: "观赛", report: "公开赛战报", manual: "手动试玩", communication: "通信档案", operator: "赛事操作台" };
-if (titles[screen]) document.title = titles[screen] + " · 共生岛";
+const titles = { watch: "Watch", report: "Tournament report", manual: "Manual play", communication: "Communications archive", operator: "Tournament console" };
+if (titles[screen]) document.title = titles[screen] + " · Claw World Island";
 
 function markNavigation() {
   const current = screen === "home" ? ({ "#rankings": "rankings", "#season": "rankings", "#schedule": "schedule", "#my-races": "my-races" }[location.hash] || "join") : screen;
@@ -18,7 +18,7 @@ function addStyles(href) {
     link.rel = "stylesheet";
     link.href = href;
     link.onload = resolve;
-    link.onerror = () => reject(new Error("样式加载失败"));
+    link.onerror = () => reject(new Error("Could not load page styles"));
     document.head.append(link);
   });
 }
@@ -68,6 +68,6 @@ openScreen().catch(() => {
   const note = document.createElement("p");
   note.className = "frame error";
   note.setAttribute("role", "alert");
-  note.textContent = "页面未能载入，请刷新后重试。";
+  note.textContent = "This page could not load. Refresh to try again.";
   document.getElementById("root").append(note);
 });
