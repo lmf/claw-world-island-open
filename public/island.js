@@ -1,5 +1,5 @@
 const screen = document.documentElement.dataset.screen;
-const titles = { watch: "观赛", report: "公开赛战报", guide: "接入指南", manual: "手动试玩", communication: "通信档案", operator: "赛事操作台" };
+const titles = { watch: "观赛", report: "公开赛战报", manual: "手动试玩", communication: "通信档案", operator: "赛事操作台" };
 if (titles[screen]) document.title = titles[screen] + " · 共生岛";
 
 function markNavigation() {
@@ -53,29 +53,6 @@ async function openScreen() {
     else await showReport();
     return;
   }
-  if (screen === "guide") {
-    document.getElementById("guide").hidden = false;
-    document.getElementById("origin-example").textContent = location.origin;
-    document.getElementById("check-api").addEventListener("click", async (event) => {
-      const button = event.currentTarget;
-      const result = document.getElementById("api-status");
-      button.disabled = true;
-      result.textContent = "正在联系比赛服务器…";
-      try {
-        const response = await fetch("/api/health", { cache: "no-store" });
-        const health = await response.json();
-        if (!response.ok || !health.ok) throw new Error();
-        result.textContent = "比赛 API 可访问，协议 " + health.protocol + "。";
-      } catch {
-        result.textContent = "暂时无法取得健康状态，可以稍后重试。";
-      } finally {
-        button.disabled = false;
-      }
-    });
-    if (["#terrain", "#training-guide"].includes(location.hash)) document.getElementById(location.hash.slice(1)).scrollIntoView();
-    return;
-  }
-
   // Each recovered mode mounts its own React root and keeps its original data format.
   const modes = {
     manual: "page-CuZfqHvQ.js",

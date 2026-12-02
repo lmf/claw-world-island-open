@@ -1,5 +1,22 @@
 /* Boarding, public results and the competition calendar. */
 @layer product {
+  .site-foot > span { flex-wrap: wrap; column-gap: 18px; row-gap: 0; }
+  .read-page .guide-intro, .read-page .guide-body { min-inline-size: 0; }
+  .read-page #guide h1 { font-size: clamp(2.6rem, 1.7rem + 3vw, 4.75rem); }
+  .read-page .guide-body p { max-inline-size: 66ch; }
+  .read-page .guide-body a { color: var(--accent); text-decoration: underline; text-underline-offset: .18em; }
+  .read-page .guide-body .text-link { margin-inline-end: 1em; }
+  .read-page .guide-intro .invite-box { margin-block-start: 22px; }
+  .read-page .guide-intro #join-message { margin-block-end: 12px; }
+  .read-page .guide-body .feedback:empty, .read-page .invite-box .feedback:empty { display: none; }
+  .read-page .rules-table { margin-block: 12px; width: min(100%, 22rem); border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .rules-table :is(td, th) { text-align: start; padding: .4rem .65rem; border-block-end: 1px solid var(--line); }
+  .rules-table thead th { color: var(--muted); font-size: .88rem; }
+  @media (max-width: 40rem) {
+    .read-page .mast-inner { flex-wrap: wrap; gap: 0; padding-block-start: 8px; }
+    .read-page .mast-nav { inline-size: 100%; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; }
+    .site-foot { flex-wrap: wrap; gap: 0 12px; padding-block: 10px; }
+  }
   .mast-nav .repo-link {
     display: inline-flex;
     align-items: center;

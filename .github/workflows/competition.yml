@@ -15,4 +15,4 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - run: node --test tests/competition.test.mjs
+      - run: node --test

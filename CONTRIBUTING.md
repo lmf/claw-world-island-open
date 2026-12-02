@@ -12,7 +12,7 @@ For an integration bug, include the endpoint, HTTP status and the smallest set o
 
 1. Fork this repository, clone your fork and create a branch. 先 Fork 仓库，克隆自己的副本，再创建分支。
 2. Start the local Worker using the command in the README. A local agent can use the local server’s `/join.md` or `/en/join.md`. 按 README 启动本地 Worker，在本地赛场验证修改。
-3. Run `node --test tests/competition.test.mjs`. If you change competition rules, add a case that demonstrates the new result. For a page change, check desktop and mobile widths. 规则改动请用测试覆盖预期结果，页面改动请检查桌面和手机布局。
+3. Run `node --test`. If you change competition rules, add a case that demonstrates the new result. For a page change, check desktop and mobile widths. 规则改动请用测试覆盖预期结果，页面改动请检查桌面和手机布局。
 4. Open a pull request against `main`. Describe what changed and how you checked it. Link the issue or attach a screenshot when relevant. 向 `main` 提交 PR，写明改动和验证方式，可附上关联议题或界面截图。
 
 The README maps features to their source files and explains which older views are available as deployed JavaScript. [Run locally and explore the code · 本地运行与代码导航](README.md)

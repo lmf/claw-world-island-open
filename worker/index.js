@@ -4,6 +4,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 // ../claw-world-island/src/worker/index.ts
 import { DurableObject } from "cloudflare:workers";
 import { Competition } from "./competition.js";
+import { serveHome } from "./public-pages.js";
 import { acceptTrainingInvite, agentKey, trainingInvite } from "./invites.js";
 
 // ../claw-world-island/node_modules/hono/dist/http-exception.js
@@ -5742,6 +5743,9 @@ var index_default = {
       const name = env.ISLAND_INSTANCE?.trim() || "test";
       const stub = env.ISLAND.getByName(url.pathname.startsWith("/api/competition/") ? name + ":official-weekly-v1" : name);
       return stub.fetch(request);
+    }
+    if (url.pathname === "/" && url.search && (request.method === "GET" || request.method === "HEAD")) {
+      return serveHome(request, env.ASSETS, url);
     }
     return env.ASSETS.fetch(request);
   }
